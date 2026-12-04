@@ -1,0 +1,156 @@
+// The decision: where your liquidity sits this hour (which pool, how wide, or out). Beliefs pick a
+// candidate; six checks decide whether moving is worth it; your rule can always force it to sit out.
+import { OUT, type Arm } from "./lp";
+import { mean, probBest, type Belief } from "./beliefs";
+
+export type Policy = {
+  rule: string; // the user's own words, quoted back in every decision
+  maxCapitalUsd: number;
+  allowedPools: number[]; // SaucerSwap pool ids the agent may use
+  minHalfWidth: number; // narrowest range allowed, e.g. 0.05 for ±5%
+  maxHalfWidth: number;
+  sitOutIfHourMovePct: number | null; // sit out when HBAR moves more than this in an hour
+  maxMovesPerDay: number;
+};
+
+export const DEFAULT_POLICY: Policy = {
+  rule: "Up to $1,000 in HBAR/USDC, SAUCE/HBAR or HBARX/HBAR. At most 4 moves a day. Sit out if HBAR moves more than 3% in an hour.",
+  maxCapitalUsd: 1000,
+  allowedPools: [9, 2, 3],
+  minHalfWidth: 0.01,
+  maxHalfWidth: 0.2,
+  sitOutIfHourMovePct: 3,
+  maxMovesPerDay: 4,
+};
+
+// How cautious the agent is. Chosen on the first half of the replay window and tested on the second
+// (scripts/sweep.ts), so the published replay numbers are out of sample.
+export type Tuning = {
+  gamma: number; // evidence decay per hour
+  minHours: number; // hours of scored swaps before trusting a range
+  confidence: number; // P(best) needed to move
+  horizonH: number; // a move must pay for itself within this many hours
+  cooldownH: number; // hours between moves
+};
+
+// Best of 40 settings on Nov 7 to 19 (scripts/sweep.ts, run 2026-12-04). All 40 earned between $74 and
+// $96 per $1,000 over holding on the unseen Nov 19 to Dec 4 window.
+export const DEFAULT_TUNING: Tuning = { gamma: 0.99, minHours: 6, confidence: 0.5, horizonH: 12, cooldownH: 3 };
+
+export type AgentState = {
+  current: string; // arm id held now ("out" or "<poolId>:<widthId>")
+  lastMoveAt: number | null; // unix seconds
+  moves: number[]; // times of recent moves
+  beliefs: Record<string, Belief>; // one per pool and width (sitting out needs none: its edge is 0)
+};
+
+export type Check = { name: string; pass: boolean; detail: string };
+
+export type Decision = {
+  at: number;
+  from: string;
+  to: string;
+  action: "stay" | "move" | "sit_out";
+  pBest: Record<string, number>;
+  edge: Record<string, number>; // believed hourly edge, $ per $1,000
+  checks: Check[];
+  reason: string;
+};
+
+const money = (x: number) => `${x < 0 ? "-" : ""}$${Math.abs(x) >= 0.01 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(3)}`;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+export function allowedArm(arm: Arm, policy: Policy): boolean {
+  if (arm.id === "out") return true;
+  return policy.allowedPools.includes(arm.poolId!) && arm.halfWidth! >= policy.minHalfWidth - 1e-9 && arm.halfWidth! <= policy.maxHalfWidth + 1e-9;
+}
+
+// Rough cost of a move, per $1,000: swapping into the new pool's token mix pays that pool's fee on about
+// half the value (a whole extra swap when the pool changes), plus network fees to burn and mint.
+export function moveCostPer1k(from: Arm, to: Arm, feePips: (poolId: number) => number, gasPerMoveUsd: number, capitalUsd: number): number {
+  if (to.id === "out") return (gasPerMoveUsd / 2) * (1000 / capitalUsd);
+  const fee = feePips(to.poolId!) / 1e6;
+  const changingPool = from.id !== "out" && from.poolId !== to.poolId;
+  return 1000 * fee * (changingPool ? 1 : 0.5) + (gasPerMoveUsd * 1000) / capitalUsd;
+}
+
+export function decide(
+  state: AgentState,
+  policy: Policy,
+  ctx: { now: number; lastHourMovePct: number; arms: Arm[]; moveCost: (from: Arm, to: Arm) => number; seed?: number },
+  tuning: Tuning = DEFAULT_TUNING,
+): Decision {
+  const { horizonH, cooldownH, minHours, confidence } = tuning;
+  const byId = new Map(ctx.arms.map((a) => [a.id, a]));
+  byId.set("out", OUT);
+  const label = (id: string) => byId.get(id)?.label ?? id;
+  const allowed = new Set(ctx.arms.filter((a) => allowedArm(a, policy)).map((a) => a.id));
+  const beliefs = Object.fromEntries(Object.entries(state.beliefs).filter(([id]) => allowed.has(id)));
+  const pBest = probBest(beliefs, { out: 0 }, 4000, ctx.seed ?? Math.floor(ctx.now / 3600));
+  const edge: Record<string, number> = { out: 0 };
+  for (const [id, b] of Object.entries(state.beliefs)) edge[id] = mean(b);
+
+  const from = state.current;
+  const base = { at: ctx.now, from, pBest, edge };
+  const rule = `Your rule: "${policy.rule}"`;
+
+  // The user's brake comes first and needs no other check: sitting out is always allowed.
+  const brake = policy.sitOutIfHourMovePct;
+  const moved = Math.abs(ctx.lastHourMovePct).toFixed(1);
+  if (brake !== null && Math.abs(ctx.lastHourMovePct) > brake) {
+    const checks = [{ name: "Calm market", pass: false, detail: `HBAR moved ${moved}% in the last hour (limit ${brake}%)` }];
+    if (from === "out") return { ...base, to: "out", action: "stay", checks, reason: `Still sitting out. HBAR moved ${moved}% in the last hour. ${rule}` };
+    return { ...base, to: "out", action: "sit_out", checks, reason: `Pulled out of ${label(from)} and sat out. HBAR moved ${moved}% in the last hour, more than your ${brake}% limit. ${rule}` };
+  }
+
+  // A position the rule no longer allows (the user changed it) has to go, whatever the beliefs say.
+  const forced = from !== "out" && !allowed.has(from);
+
+  const candidate = Object.entries(pBest).sort((a, b) => b[1] - a[1])[0][0];
+  const sinceMoveH = state.lastMoveAt === null ? Infinity : (ctx.now - state.lastMoveAt) / 3600;
+  const movesToday = state.moves.filter((t) => ctx.now - t < 86400).length;
+  const fromArm = byId.get(from) ?? OUT;
+  const toArm = byId.get(candidate) ?? OUT;
+  const cost = ctx.moveCost(fromArm, toArm);
+  const gainPerDay = (edge[candidate] - (forced ? 0 : edge[from] ?? 0)) * horizonH;
+  const n = candidate === "out" ? Infinity : state.beliefs[candidate]?.n ?? 0;
+
+  const checks: Check[] = [
+    { name: "Enough evidence", pass: n >= minHours, detail: candidate === "out" ? "sitting out needs no data" : `${n} hours of swaps scored (need ${minHours})` },
+    { name: "Confident", pass: pBest[candidate] >= confidence, detail: `${pct(pBest[candidate])} sure ${label(candidate)} is best (need ${pct(confidence)})` },
+    { name: "Pays for itself", pass: gainPerDay >= cost, detail: `expected gain ${money(gainPerDay)} over ${horizonH} h per $1,000 vs move cost ${money(cost)}` },
+    { name: "Cooldown", pass: sinceMoveH >= cooldownH, detail: sinceMoveH === Infinity ? "no recent move" : `last move ${sinceMoveH.toFixed(1)} h ago (wait ${cooldownH} h)` },
+    { name: "Daily limit", pass: movesToday < policy.maxMovesPerDay, detail: `${movesToday} of ${policy.maxMovesPerDay} moves used in 24 h` },
+    { name: "Calm market", pass: true, detail: brake === null ? "no limit set" : `HBAR moved ${moved}% in the last hour (limit ${brake}%)` },
+  ];
+
+  if (forced) {
+    return { ...base, to: "out", action: "sit_out", checks, reason: `Pulled out of ${label(from)}: your rule no longer allows it. ${rule}` };
+  }
+
+  const per = (id: string) => `${label(id)} ${money(edge[id] ?? 0)}`;
+  if (candidate === from) {
+    if (from === "out") {
+      const best = Object.entries(edge).filter(([id]) => allowed.has(id)).sort((a, b) => b[1] - a[1])[0];
+      return { ...base, to: from, action: "stay", checks, reason: best ? `Sitting out. The best place for liquidity, ${per(best[0])} an hour per $1,000 versus holding, is only ${pct(1 - pBest.out)} likely to beat holding.` : "Sitting out. Your rule allows no pools." };
+    }
+    return { ...base, to: from, action: "stay", checks, reason: `Staying in ${label(from)}. It is ${pct(pBest[from])} likely to be the best place, earning about ${money(edge[from])} an hour per $1,000 more than holding.` };
+  }
+
+  const failed = checks.filter((c) => !c.pass);
+  if (failed.length) {
+    return {
+      ...base, to: from, action: "stay", checks,
+      reason: `${from === "out" ? "Sitting out" : `Staying in ${label(from)}`}. ${label(candidate)} looks better (${pct(pBest[candidate])} sure), but ${failed.map((c) => lower(c.name) + ": " + c.detail).join("; ")}.`,
+    };
+  }
+
+  const payback = gainPerDay > 0 ? cost / (gainPerDay / horizonH) : Infinity;
+  return {
+    ...base, to: candidate, action: candidate === "out" ? "sit_out" : "move", checks,
+    reason: candidate === "out"
+      ? `Sat out of ${label(from)}. It has been earning ${money(edge[from] ?? 0)} an hour per $1,000 versus holding, and I'm ${pct(pBest.out)} sure no pool or range beats holding right now.`
+      : `Moved ${from === "out" ? "in" : `from ${label(from)}`} to ${label(candidate)}: ${money(edge[candidate])} an hour per $1,000 versus holding${from === "out" ? "" : `, against ${per(from)}`}. I'm ${pct(pBest[candidate])} sure it's the best place now. The move costs ${money(cost)} per $1,000 and pays back in about ${Math.ceil(payback)} h.`,
+  };
+}
