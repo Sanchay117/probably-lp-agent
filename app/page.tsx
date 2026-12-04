@@ -1,5 +1,6 @@
 import Blob from "./ui/Blob";
 import RuleBox from "./ui/RuleBox";
+import Fleet from "./ui/Fleet";
 import ReplayChart from "./ui/ReplayChart";
 import { Now, SureBars, DecisionLog } from "./ui/Live";
 import examplesJson from "@/generated/examples.json";
@@ -34,6 +35,7 @@ export default function Page() {
         <nav>
           <a href="#replay">Replay</a>
           <a href="#log">Log</a>
+          <a href="#fleet">Fleet</a>
           <a href="#how">How it decides</a>
           {REPO && <a href={REPO} target="_blank" rel="noreferrer">Code</a>}
         </nav>
@@ -129,8 +131,22 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="band" id="how">
+      <section className="band" id="fleet">
         <div className="wrap">
+          <p className="eyebrow">The fleet, on ENS</p>
+          <h2>Six rules compete. The weakest goes.</h2>
+          <p className="section-lead">
+            Each agent is the same learner under a different rule, scored on the last week of live swaps. Each one is a subname of probably.eth in
+            its own ENSv2 registry: its rule is its agent-context record, and its track record is written by the hourly agent&apos;s key, which ENS
+            lets set that one record and nothing else. Each generation the weakest is pruned from ENS and the strongest spawns a variant with one
+            setting changed.
+          </p>
+          <Fleet labels={labels} />
+        </div>
+      </section>
+
+      <section className="wrap" id="how">
+        <div>
           <p className="eyebrow">How it decides</p>
           <h2>Five steps, every hour.</h2>
           <ol className="steps">
@@ -158,7 +174,8 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="wrap" id="honest">
+      <section className="band" id="honest">
+        <div className="wrap">
         <p className="eyebrow">What it does, and what it doesn&apos;t</p>
         <h2>The honest version.</h2>
         <div className="dd card">
@@ -182,6 +199,7 @@ export default function Page() {
               <li><strong>Know next epoch&apos;s rewards.</strong> LARI weights change every two weeks. The replay uses each epoch&apos;s published weights; epoch 80&apos;s PRSM rewards aren&apos;t counted.</li>
             </ul>
           </div>
+        </div>
         </div>
       </section>
 
