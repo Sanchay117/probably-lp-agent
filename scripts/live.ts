@@ -11,7 +11,7 @@ import { syncPool } from "../lib/sync";
 import { loadSeries, runAgent, scoreHours } from "../lib/replay";
 import { DEFAULT_POLICY, DEFAULT_TUNING } from "../lib/agent";
 import { compactHour, toScored, type ReplayFile } from "../lib/data";
-import { DEFAULT_TOPIC, hashscanMessage, hashscanTx, readLog, toLogMessage, type LogMessage, type TestnetExec } from "../lib/hcs";
+import { DEFAULT_TOPIC, hashscanTx, readLog, toLogMessage, type LogMessage, type TestnetExec } from "../lib/hcs";
 
 const file = replayJson as unknown as ReplayFile;
 const { start, split } = file.window;
@@ -85,6 +85,6 @@ if (dry) {
     const json = fit(msg);
     const { submitMessage } = await import("../lib/hedera");
     const { seq, txId } = await submitMessage(topicId, json);
-    console.log(`logged as #${seq} (${txId}, ${Buffer.byteLength(json)} bytes): ${hashscanMessage(topicId, seq)}`);
+    console.log(`logged as #${seq} (${txId}, ${Buffer.byteLength(json)} bytes): ${hashscanTx(txId)}`);
   }
 }

@@ -60,7 +60,7 @@ async function whereNow(): Promise<string> {
     const txs = m.x.tx.map(txKind).map(([k, id]) => `${k || "tx"} ${hashscanTx(id)}`);
     lines.push(`On SaucerSwap V2 testnet: ${m.x.note ?? m.x.arm}${m.x.pos ? `, position #${m.x.pos} ${hashscanNft(m.x.pos)}` : ""}${txs.length ? `; ${txs.join(", ")}` : ""}${m.x.err ? `; error: ${m.x.err}` : ""}.`);
   }
-  lines.push(`Logged on Hedera: ${hashscanMessage(topic, m.seq)}`);
+  lines.push(`Logged on Hedera as message #${m.seq}: ${hashscanMessage(m.ts)}`);
   return lines.join("\n");
 }
 

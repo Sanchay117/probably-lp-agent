@@ -67,9 +67,12 @@ export const hashscanTx = (txId: string) => `https://hashscan.io/testnet/transac
 export const hashscanNft = (serial: number) => `https://hashscan.io/testnet/token/0.0.1310436/${serial}`; // SaucerSwap V2 testnet LP NFT
 export const txKind = (t: [string, string] | string): [string, string] => (Array.isArray(t) ? t : ["", t]);
 export const hashscanTopic = (topicId: string) => `https://hashscan.io/testnet/topic/${topicId}`;
-export const hashscanMessage = (topicId: string, seq: number) => `https://hashscan.io/testnet/topic/${topicId}/message/${seq}`;
+// HashScan has no page per topic message (/topic/<id>/message/<n> is a 404). It shows a message as the
+// transaction that submitted it, found by its consensus timestamp.
+export const hashscanMessage = (consensusTimestamp: string) => `https://hashscan.io/testnet/transaction/${consensusTimestamp}`;
 
-export type LoggedMessage = LogMessage & { seq: number; consensusAt: number };
+/** A decision as the topic stored it: its sequence number, and its consensus time (seconds, and in full). */
+export type LoggedMessage = LogMessage & { seq: number; consensusAt: number; ts: string };
 
 // Reads the newest messages from the public mirror node (no key needed). The mirror node sometimes answers
 // 502 for a few seconds (it did at 15:12 UTC on Dec 4), so a failed read is retried with a short backoff.
@@ -86,7 +89,7 @@ export async function readLog(topicId: string, limit = 48, mirror = MIRROR_TESTN
   for (const m of body.messages ?? []) {
     try {
       const parsed = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")) as LogMessage;
-      if (parsed.v === 1) out.push({ ...parsed, seq: m.sequence_number, consensusAt: Number(m.consensus_timestamp.split(".")[0]) });
+      if (parsed.v === 1) out.push({ ...parsed, seq: m.sequence_number, consensusAt: Number(m.consensus_timestamp.split(".")[0]), ts: m.consensus_timestamp });
     } catch {
       // not one of ours; skip
     }

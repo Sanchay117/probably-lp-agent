@@ -2,7 +2,7 @@
 // The agent's current answer and its decision log. Reads the Hedera topic through /api/log every minute;
 // until the topic has entries it shows the replay's latest decision, labelled as the replay.
 import { useEffect, useSyncExternalStore } from "react";
-import { hashscanNft, hashscanTx, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
+import { hashscanMessage, hashscanNft, hashscanTx, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
 
 type LiveState = { topicId: string | null; messages: LoggedMessage[]; loaded: boolean };
 let state: LiveState = { topicId: null, messages: [], loaded: false };
@@ -34,7 +34,6 @@ const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x) >= 0.01 ? Mat
 const hour = (t: number) =>
   new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC";
 const ACTION: Record<string, string> = { stay: "Stayed", move: "Moved", sit_out: "Sat out" };
-const hashscan = (topic: string, seq: number) => `https://hashscan.io/testnet/topic/${topic}/message/${seq}`;
 
 // What the agent did on SaucerSwap testnet this hour, in a few words, with the position linked.
 function Placed({ x }: { x: TestnetExec }) {
@@ -63,7 +62,7 @@ export function Now({ initial, labels }: { initial: LogMessage; labels: Record<s
         {m.at !== "out" && <span>about {money(m.edge)} an hour over holding</span>}
         <span>
           {latest && live.topicId ? (
-            <a href={hashscan(live.topicId, latest.seq)} target="_blank" rel="noreferrer">decided for {hour(m.t)}, logged on Hedera</a>
+            <a href={hashscanMessage(latest.ts)} target="_blank" rel="noreferrer">decided for {hour(m.t)}, logged on Hedera</a>
           ) : (
             <>replay, decided for {hour(m.t)}</>
           )}
@@ -119,7 +118,7 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
                   <span>{hour(m.t)}</span>
                   <span>{m.at === "out" ? "Sitting out" : labels[m.at] ?? m.at}</span>
                   {m.last !== null && <span>last hour {money(m.last)}</span>}
-                  <a href={hashscan(live.topicId!, m.seq)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
+                  <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
                 </p>
                 <p className="log-why">{m.why}</p>
                 {m.x && (
