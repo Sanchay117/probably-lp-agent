@@ -1,5 +1,6 @@
 // What the page shows, derived from generated/replay.json on the server.
 import replayJson from "../generated/replay.json";
+import sweepJson from "../data/sweep.json";
 import { round, type ReplayFile } from "./data";
 import { toLogMessage, type LogMessage } from "./hcs";
 
@@ -38,6 +39,11 @@ export function facts() {
   const usdc = file.arms.filter((a) => a.poolId === 9).map((a) => file.totals[a.id].edge);
   const fixed = file.worth.fixed;
   const lastW = (k: string) => fixed[k][fixed[k].length - 1];
+  // Why the picked setting lands on the top test number: many settings make the same moves on those days.
+  const settings = sweepJson.all as { train: number; test: number }[];
+  const r2 = (x: number) => round(x, 2);
+  // "Over 99% sure" is about the average hour, so show how much single hours in its main place still swing.
+  const held = rows.filter((r) => r.arm === "2:w1").map((r) => r.edge);
   return {
     total: file.agent.total,
     moves: file.agent.moves,
@@ -45,6 +51,12 @@ export function facts() {
     hoursOut: hoursIn((a) => a === "out"),
     hours: rows.length,
     sweep: file.sweep,
+    sweepTies: {
+      atMax: settings.filter((s) => r2(s.test) === file.sweep.testMax).length,
+      tiedTrain: settings.filter((s) => r2(s.train) === file.sweep.train).length,
+      tiedTrainAtMax: settings.filter((s) => r2(s.train) === file.sweep.train).every((s) => r2(s.test) === file.sweep.testMax),
+    },
+    hourly: { hours: held.length, min: Math.min(...held), max: Math.max(...held), below: held.filter((e) => e < 0).length },
     best: { id: "2:w1", total: file.totals["2:w1"].edge },
     usdcRange: { best: Math.max(...usdc), worst: Math.min(...usdc) },
     usdcMaxFees: Math.max(...file.arms.filter((a) => a.poolId === 9).map((a) => file.totals[a.id].fees)),

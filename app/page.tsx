@@ -36,9 +36,9 @@ export default function Page() {
         <nav>
           <a href="#replay">Replay</a>
           <a href="#log">Log</a>
+          <a href="#how">How it decides</a>
           <a href="#fleet">Fleet</a>
           <a href="#uniswap">Uniswap</a>
-          <a href="#how">How it decides</a>
           {REPO && <a href={REPO} target="_blank" rel="noreferrer">Code</a>}
         </nav>
       </header>
@@ -78,6 +78,14 @@ export default function Page() {
           <p className="note">
             The best single choice in hindsight, SAUCE/HBAR ±1% the whole time, made {fmtUsd(f.best.total)}. Nobody knew that on Nov 19. The agent
             found it from swaps alone, paid to move in, and stepped out each time the rule&apos;s 3% brake tripped. Shaded hours: sitting out.
+          </p>
+          <p className="note">
+            Why the picked setting lands on the top number: {f.sweepTies.atMax} of the {f.sweep.settings} settings make the same moves on these
+            days, so they make the same {fmtUsd(f.sweep.testMax)}.{" "}
+            {f.sweepTies.tiedTrainAtMax
+              ? `The ${f.sweepTies.tiedTrain} that tied for best on Nov 7 to 19 were all among them.`
+              : `${f.sweepTies.tiedTrain} settings tied for best on Nov 7 to 19.`}{" "}
+            The worst of the {f.sweep.settings} made {fmtUsd(f.sweep.testMin)}.
           </p>
 
           <div className="split">
@@ -135,24 +143,6 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="band" id="fleet">
-        <div className="wrap">
-          <p className="eyebrow">The fleet, on ENS</p>
-          <h2>Six rules compete. The weakest goes.</h2>
-          <p className="section-lead">
-            Each agent is the same learner under a different rule, scored on the last week of live swaps. Each one is a subname of probably.eth,
-            and its rule and track record are its ENS records. Every 6 hours the agent prunes the weakest from ENS and registers a variant of the
-            strongest with one setting changed. It does this with its own key, under rights the name&apos;s owner gave it in ENS: it can add and
-            remove agents and write their records, but it can&apos;t transfer the name, change where it resolves or touch its addresses.
-          </p>
-          <Fleet labels={labels} />
-        </div>
-      </section>
-
-      <section className="wrap" id="uniswap">
-        <Uniswap repo={REPO} />
-      </section>
-
       <section className="band" id="how">
         <div className="wrap">
           <p className="eyebrow">How it decides</p>
@@ -168,7 +158,11 @@ export default function Page() {
             </li>
             <li>
               <h3>Ask how sure</h3>
-              <p>It draws from those beliefs 4,000 times and counts how often each place comes out best, sitting out included. That count is the percentage it shows you.</p>
+              <p>
+                It draws from those beliefs 4,000 times and counts how often each place comes out best, sitting out included. That count is the
+                percentage it shows you. It&apos;s about the average hour, not every hour: in the replay, single hours in SAUCE/HBAR ±1% ran from{" "}
+                {fmtUsd(f.hourly.min)} to {fmtUsd(f.hourly.max)} per $1,000, and {f.hourly.below} of its {f.hourly.hours} hours there lost to holding.
+              </p>
             </li>
             <li>
               <h3>Check before moving</h3>
@@ -209,6 +203,13 @@ export default function Page() {
           </div>
         </div>
         </div>
+      </section>
+
+      {/* The other two tracks come after the Hedera story. The fleet renders only once it's on ENS. */}
+      <Fleet labels={labels} />
+
+      <section className="wrap" id="uniswap">
+        <Uniswap repo={REPO} />
       </section>
 
       <footer className="foot">

@@ -89,6 +89,12 @@ p { margin: 0; }
 .chips { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 40px; }
 .chip { padding: 9px 15px; border-radius: 999px; border: 0; font-family: inherit; font-weight: 500; font-size: 14px; line-height: 1.25; color: var(--ink); cursor: pointer; animation: chip 0.5s var(--ease-spring) calc(var(--i) * 70ms) backwards; }
 .chip:hover { background: rgb(255 255 255 / 0.8); }
+.chip-more { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--hair); }
+.chip-more:hover { color: var(--ink); background: rgb(255 255 255 / 0.5); }
+.result { scroll-margin-top: 16px; }
+/* The fleet is linked only once it's on ENS (the section renders only then). */
+.top nav a[href="#fleet"] { display: none; }
+@media (min-width: 641px) { body:has(#fleet) .top nav a[href="#fleet"] { display: inline; } }
 @keyframes chip { from { opacity: 0.3; transform: translateY(8px) scale(0.96); } }
 .rule-note { margin-top: 14px; font-size: 13px; color: var(--ink); font-weight: 500; }
 

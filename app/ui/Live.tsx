@@ -34,13 +34,44 @@ export const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x) >= 0.0
 const hour = (t: number) =>
   new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC";
 const ACTION: Record<string, string> = { stay: "Stayed", move: "Moved", sit_out: "Sat out" };
+const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const clock = (t: number) => new Date(t * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+const span = (a: number, b: number) => (day(a) === day(b) ? `${day(a)}, ${clock(a)} to ${clock(b)} UTC` : `${hour(a)} to ${hour(b)}`);
+
+// A re-centre: the decision stayed in the same pool and width, but the testnet price had left the old
+// position's range, so the account closed it and opened a new one around the price.
+const recentred = (m: LoggedMessage, older?: LoggedMessage) =>
+  !!m.x && !m.x.err && m.x.note === "moved" && m.do === "stay" && older?.x?.arm === m.x.arm;
+
+// The chip names what happened that hour: the decision, unless the testnet account did more than "stay".
+function act(m: LoggedMessage, older?: LoggedMessage): [label: string, kind: string] {
+  if (m.x && !m.x.err && m.x.note === "opened") return ["Opened", "move"];
+  if (recentred(m, older)) return ["Re-centred", "move"];
+  return [ACTION[m.do] ?? m.do, m.do];
+}
+
+// Hours where nothing changed (same place, same position, still in range) fold into one row, so the hours
+// where it did something stand out. Newest first, like the messages.
+const quiet = (m: LoggedMessage) => m.do === "stay" && !!m.x && !m.x.err && m.x.note === "already there";
+function runs(msgs: LoggedMessage[]): LoggedMessage[][] {
+  const out: LoggedMessage[][] = [];
+  for (const m of msgs) {
+    const cur = out[out.length - 1];
+    const prev = cur?.[cur.length - 1];
+    if (cur && prev && quiet(m) && quiet(prev) && m.at === prev.at && m.x?.pos === prev.x?.pos) cur.push(m);
+    else out.push([m]);
+  }
+  return out;
+}
 
 // What the agent did on SaucerSwap testnet this hour, in a few words, with the position linked.
-function Placed({ x }: { x: TestnetExec }) {
+function Placed({ x, recentre, prev }: { x: TestnetExec; recentre?: boolean; prev?: number | null }) {
   const pos = x.pos ? <a href={hashscanNft(x.pos)} target="_blank" rel="noreferrer">position #{x.pos}</a> : null;
+  const old = prev ? <a href={hashscanNft(prev)} target="_blank" rel="noreferrer">#{prev}</a> : "the old position";
   if (x.err) return <span className="x-bad">Failed: {x.err}</span>;
   if (x.note === "opened") return <span>Opened {pos}</span>;
-  if (x.note === "moved") return <span>Closed the old position, opened {pos}</span>;
+  if (x.note === "moved" && recentre) return <span>The testnet price had left the range: closed {old}, opened {pos} around the new price</span>;
+  if (x.note === "moved") return <span>Closed {old}, opened {pos}</span>;
   if (x.note === "already there") return <span>Kept {pos}, still in range</span>;
   if (x.arm === "out") return <span>{x.tx.length ? "Closed its position, holding HBAR" : "Holding HBAR"}{x.note && x.note !== "sitting out" ? ` (${x.note})` : ""}</span>;
   return <span>{x.note}</span>;
@@ -116,29 +147,60 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
       </div>
       <ol>
         {hasLive
-          ? live.messages.slice(0, 24).map((m) => (
-              <li key={m.seq}>
-                <p className="log-meta">
-                  <span className={`chip-act act-${m.do}`}>{ACTION[m.do]}</span>
-                  <span>{hour(m.t)}</span>
-                  <span>{m.at === "out" ? "Sitting out" : labels[m.at] ?? m.at}</span>
-                  {m.last !== null && <span>last hour {money(m.last)}</span>}
-                  <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
-                </p>
-                <p className="log-why">{m.why}</p>
-                {m.x && (
-                  <p className="log-x">
-                    <span className="x-k">SaucerSwap testnet</span>
-                    <Placed x={m.x} />
-                    {m.x.tx.map((t) => {
-                      const [kind, id] = txKind(t);
-                      return <a key={id} href={hashscanTx(id)} target="_blank" rel="noreferrer">{kind ? `${kind} tx` : "transaction"}</a>;
-                    })}
-                    {m.x.fee > 0 && <span>{m.x.fee.toFixed(2)} HBAR in fees</span>}
+          ? runs(live.messages).slice(0, 16).map((run) => {
+              const m = run[0];
+              const first = run[run.length - 1];
+              const older = live.messages[live.messages.indexOf(first) + 1];
+              if (run.length > 1) {
+                const lasts = run.map((r) => r.last).filter((v): v is number => v !== null);
+                return (
+                  <li key={m.seq}>
+                    <p className="log-meta">
+                      <span className="chip-act act-stay">Stayed</span>
+                      <span>{span(first.t, m.t)}</span>
+                      <span>{labels[m.at] ?? m.at}</span>
+                      <span>{run.length} hours in a row</span>
+                      {lasts.length > 0 && <span>those hours {money(lasts.reduce((a, b) => a + b, 0))}</span>}
+                      <span>
+                        <a href={hashscanMessage(first.ts)} target="_blank" rel="noreferrer">#{first.seq}</a> to{" "}
+                        <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}</a>, one an hour
+                      </span>
+                    </p>
+                    <p className="log-why">{m.why}</p>
+                    <p className="log-x">
+                      <span className="x-k">SaucerSwap testnet</span>
+                      <span>
+                        Kept {m.x?.pos ? <a href={hashscanNft(m.x.pos)} target="_blank" rel="noreferrer">position #{m.x.pos}</a> : "its position"} each hour, still in range, no transactions
+                      </span>
+                    </p>
+                  </li>
+                );
+              }
+              const [label, kind] = act(m, older);
+              return (
+                <li key={m.seq}>
+                  <p className="log-meta">
+                    <span className={`chip-act act-${kind}`}>{label}</span>
+                    <span>{hour(m.t)}</span>
+                    <span>{m.at === "out" ? "Sitting out" : labels[m.at] ?? m.at}</span>
+                    {m.last !== null && <span>last hour {money(m.last)}</span>}
+                    <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
                   </p>
-                )}
-              </li>
-            ))
+                  <p className="log-why">{m.why}</p>
+                  {m.x && (
+                    <p className="log-x">
+                      <span className="x-k">SaucerSwap testnet</span>
+                      <Placed x={m.x} recentre={recentred(m, older)} prev={older?.x?.pos} />
+                      {m.x.tx.map((t) => {
+                        const [kind, id] = txKind(t);
+                        return <a key={id} href={hashscanTx(id)} target="_blank" rel="noreferrer">{kind ? `${kind} tx` : "transaction"}</a>;
+                      })}
+                      {m.x.fee > 0 && <span>{m.x.fee.toFixed(2)} HBAR in fees</span>}
+                    </p>
+                  )}
+                </li>
+              );
+            })
           : replay.map((r) => (
               <li key={r.t}>
                 <p className="log-meta">

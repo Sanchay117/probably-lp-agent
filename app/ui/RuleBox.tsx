@@ -31,18 +31,18 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<RuleResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const touched = useRef(false);
+  const out = useRef<HTMLDivElement>(null);
 
+  // On a phone the answer lands below the chips, off screen, so bring it up: a tap should visibly do something.
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => { if (!touched.current) setSet((s) => (s + 1) % EXAMPLE_RULES.length); }, 6000);
-    return () => clearInterval(id);
-  }, []);
+    const el = out.current;
+    if (!el || (!res && !err) || el.getBoundingClientRect().top < innerHeight - 140) return;
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }, [res, err]);
 
   async function run(text: string) {
     const r = text.trim();
     if (r.length < 3) { setErr("Write a rule first, or tap an example."); return; }
-    touched.current = true;
     setErr(null);
     const cached = examples[r];
     if (cached) { setRes(cached); return; }
@@ -64,18 +64,22 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
       <form className="prompt glass" onSubmit={(e) => { e.preventDefault(); run(rule); }}>
         <label htmlFor="rule" className="sr-only">Your rule, in plain words</label>
         <input id="rule" value={rule} maxLength={300} placeholder="Write your rule, e.g. only HBAR/USDC, never tighter than ±5%" autoComplete="off"
-          onChange={(e) => { setRule(e.target.value); touched.current = true; }} />
+          onChange={(e) => setRule(e.target.value)} />
         <button className="go" disabled={busy}>{busy ? "Replaying" : "Replay 15 days"}</button>
       </form>
+      {/* The examples change only when asked: chips that swap on their own move under a finger about to tap. */}
       <div className="chips" key={set}>
         {EXAMPLE_RULES[set].map((ex, i) => (
           <button key={ex} type="button" className="chip glass" style={{ ["--i" as string]: i }} onClick={() => { setRule(ex); run(ex); }}>{ex}</button>
         ))}
+        <button type="button" className="chip chip-more" style={{ ["--i" as string]: EXAMPLE_RULES[set].length }} onClick={() => setSet((s) => (s + 1) % EXAMPLE_RULES.length)}>
+          More examples
+        </button>
       </div>
       <p className="rule-note">Replays your rule on 15 days of real mainnet swaps, Nov 19 to Dec 4. No wallet, nothing moves.</p>
 
       {(res || err) && (
-        <div className={`result glass ${busy ? "is-busy" : ""}`} aria-live="polite">
+        <div ref={out} className={`result glass ${busy ? "is-busy" : ""}`} aria-live="polite">
           {err && <p className="result-err">{err}</p>}
           {res && (
             <>

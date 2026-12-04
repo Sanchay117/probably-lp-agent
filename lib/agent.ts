@@ -62,6 +62,14 @@ export type Decision = {
 const money = (x: number) => `${x < 0 ? "-" : ""}$${Math.abs(x) >= 0.01 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(3)}`;
 // 4,000 draws can't show certainty, so the ends read "over 99%" and "under 1%".
 export const pct = (x: number) => (x >= 0.995 ? "over 99%" : x < 0.005 ? "under 1%" : `${Math.round(x * 100)}%`);
+
+// A price move to one decimal, or more when one would round it onto the limit it broke ("1.5%, more than your
+// 1.5% limit" reads as a mistake; 1.53% doesn't).
+function pctOver(x: number, limit: number | null): string {
+  if (limit === null || x <= limit) return x.toFixed(1);
+  for (let d = 1; d < 4; d++) if (Number(x.toFixed(d)) > limit) return x.toFixed(d);
+  return x.toFixed(4);
+}
 // How each check reads when it fails, in a sentence that starts "but ...".
 const FAILED: Record<string, string> = {
   "Enough evidence": "there isn't enough evidence yet",
@@ -114,7 +122,7 @@ export function decide(
 
   // The user's brake comes first and needs no other check: sitting out is always allowed.
   const brake = policy.sitOutIfHourMovePct;
-  const moved = Math.abs(ctx.lastHourMovePct).toFixed(1);
+  const moved = pctOver(Math.abs(ctx.lastHourMovePct), brake);
   if (brake !== null && Math.abs(ctx.lastHourMovePct) > brake) {
     const checks = [{ name: "Calm market", pass: false, detail: `${asset} moved ${moved}% in the last hour (limit ${brake}%)` }];
     if (from === "out") return { ...base, to: "out", action: "stay", checks, reason: `Still sitting out. ${asset} moved ${moved}% in the last hour. ${rule}` };
@@ -152,7 +160,7 @@ export function decide(
   if (candidate === from) {
     if (from === "out") {
       const best = Object.entries(edge).filter(([id]) => allowed.has(id)).sort((a, b) => b[1] - a[1])[0];
-      return { ...base, to: from, action: "stay", checks, reason: best ? `Sitting out. The best place for liquidity, ${per(best[0])} an hour per $1,000 versus holding, is only ${pct(1 - pBest.out)} likely to beat holding.` : "Sitting out. Your rule allows no pools." };
+      return { ...base, to: from, action: "stay", checks, reason: best ? `Sitting out. Its best option, ${label(best[0])}, is worth about ${money(best[1])} an hour per $1,000 against holding, and only ${pct(1 - pBest.out)} likely to beat it.` : "Sitting out. Your rule allows no pools." };
     }
     return { ...base, to: from, action: "stay", checks, reason: `Staying in ${label(from)}. It is ${pct(pBest[from])} likely to be the best place, earning about ${money(edge[from])} an hour per $1,000 more than holding.` };
   }

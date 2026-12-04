@@ -52,58 +52,71 @@ export default function Fleet({ labels }: { labels: Record<string, string> }) {
     };
   }, []);
 
-  if (!data) return <p className="fleet-empty">Reading the fleet from ENS…</p>;
-  if (!data.agents.length) return <p className="fleet-empty">The fleet isn&apos;t on ENS yet{data.error ? ` (${data.error})` : ""}.</p>;
+  // The whole section waits for ENS: until the fleet is registered there, a headline over an empty list is a
+  // dead end, so nothing shows (and the nav hides its link, see globals.css).
+  if (!data?.agents.length) return null;
   const agents = [...data.agents].sort((a, b) => (a.record?.rank ?? 99) - (b.record?.rank ?? 99));
   const written = agents.map((a) => a.record?.asOf).filter((x): x is string => !!x).sort().at(-1);
   return (
-    <div className="fleet">
-      <p className="k">
-        <span className="dot" aria-hidden="true" /> Read from ENS on Sepolia just now: generation {data.generation} of{" "}
-        <a href={ensApp(data.parent)} target="_blank" rel="noreferrer">{data.parent}</a>
-        {written && <>. Track records written {ago(written)} by the agent&apos;s own key</>}
-      </p>
-      <ol className="fleet-list">
-        {agents.map((a) => (
-          <li key={a.name} className={a.hedera ? "is-anchor" : ""}>
-            <div className="fl-head">
-              <a className="fl-name" href={ensApp(a.name)} target="_blank" rel="noreferrer">{a.name}</a>
-              {a.record && <span className={`fl-week ${a.record.week > 0 ? "pos" : a.record.week < 0 ? "neg" : ""}`}>{money(a.record.week)}<small> this week</small></span>}
-            </div>
-            <p className="fl-rule">{a.context?.rule ?? "no agent-context record"}</p>
-            <p className="fl-meta">
-              {a.record && <span>#{a.record.rank} of {a.record.of}</span>}
-              {a.record && <span>{a.record.moves} {a.record.moves === 1 ? "move" : "moves"}</span>}
-              {a.record && <span>now: {a.record.now === "out" ? "sitting out" : labels[a.record.now] ?? a.record.now}</span>}
-              {a.context && <span>gen {a.context.generation}{a.context.parent ? `, child of ${a.context.parent.split(".")[0]}` : ""}</span>}
-            </p>
-            {(a.hedera || a.hcs) && (
-              <p className="fl-meta fl-acts">
-                {a.hedera && <span>trades as <a href={`https://hashscan.io/testnet/account/${a.hedera}`} target="_blank" rel="noreferrer">{a.hedera}</a></span>}
-                {a.hcs && <span>logs to <a href={`https://hashscan.io/testnet/topic/${a.hcs}`} target="_blank" rel="noreferrer">{a.hcs}</a></span>}
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
-      {data.history.length > 0 && (
-        <div className="fleet-history">
-          <p className="k">What evolution did, newest first</p>
-          <ol>
-            {data.history.map((h) => (
-              <li key={h.g}>
-                <span className="fh-when">Gen {h.g}, {when(h.at)}</span> <Step h={h} />
+    <section className="band" id="fleet">
+      <div className="wrap">
+        <p className="eyebrow">The fleet, on ENS</p>
+        <h2>Six rules compete. The weakest goes.</h2>
+        <p className="section-lead">
+          Each agent is the same learner under a different rule, scored on the last week of live swaps. Each one is a subname of {data.parent},
+          and its rule and track record are its ENS records. Every 6 hours the agent prunes the weakest from ENS and registers a variant of the
+          strongest with one setting changed. It does this with its own key, under rights the name&apos;s owner gave it in ENS: it can add and
+          remove agents and write their records, but it can&apos;t transfer the name, change where it resolves or touch its addresses.
+        </p>
+        <div className="fleet">
+          <p className="k">
+            <span className="dot" aria-hidden="true" /> Read from ENS on Sepolia just now: generation {data.generation} of{" "}
+            <a href={ensApp(data.parent)} target="_blank" rel="noreferrer">{data.parent}</a>
+            {written && <>. Track records written {ago(written)} by the agent&apos;s own key</>}
+          </p>
+          <ol className="fleet-list">
+            {agents.map((a) => (
+              <li key={a.name} className={a.hedera ? "is-anchor" : ""}>
+                <div className="fl-head">
+                  <a className="fl-name" href={ensApp(a.name)} target="_blank" rel="noreferrer">{a.name}</a>
+                  {a.record && <span className={`fl-week ${a.record.week > 0 ? "pos" : a.record.week < 0 ? "neg" : ""}`}>{money(a.record.week)}<small> this week</small></span>}
+                </div>
+                <p className="fl-rule">{a.context?.rule ?? "no agent-context record"}</p>
+                <p className="fl-meta">
+                  {a.record && <span>#{a.record.rank} of {a.record.of}</span>}
+                  {a.record && <span>{a.record.moves} {a.record.moves === 1 ? "move" : "moves"}</span>}
+                  {a.record && <span>now: {a.record.now === "out" ? "sitting out" : labels[a.record.now] ?? a.record.now}</span>}
+                  {a.context && <span>gen {a.context.generation}{a.context.parent ? `, child of ${a.context.parent.split(".")[0]}` : ""}</span>}
+                </p>
+                {(a.hedera || a.hcs) && (
+                  <p className="fl-meta fl-acts">
+                    {a.hedera && <span>trades as <a href={`https://hashscan.io/testnet/account/${a.hedera}`} target="_blank" rel="noreferrer">{a.hedera}</a></span>}
+                    {a.hcs && <span>logs to <a href={`https://hashscan.io/testnet/topic/${a.hcs}`} target="_blank" rel="noreferrer">{a.hcs}</a></span>}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
+          {data.history.length > 0 && (
+            <div className="fleet-history">
+              <p className="k">What evolution did, newest first</p>
+              <ol>
+                {data.history.map((h) => (
+                  <li key={h.g}>
+                    <span className="fh-when">Gen {h.g}, {when(h.at)}</span> <Step h={h} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {data.mcp && (
+            <p className="fleet-mcp">
+              Other agents can ask the fleet where it sits, replay a rule or read these records over MCP at <code>{data.mcp}</code>, the address in{" "}
+              {data.parent}&apos;s <code>agent-endpoint[mcp]</code> record.
+            </p>
+          )}
         </div>
-      )}
-      {data.mcp && (
-        <p className="fleet-mcp">
-          Other agents can ask the fleet where it sits, replay a rule or read these records over MCP at <code>{data.mcp}</code>, the address in{" "}
-          {data.parent}&apos;s <code>agent-endpoint[mcp]</code> record.
-        </p>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }

@@ -52,6 +52,16 @@ export async function tryRule(ruleText: string): Promise<RuleResult> {
   }
   reading ??= parsePlain(ruleText);
   const policy = toPolicy(reading, ruleText);
+  return replayPolicy(policy, {
+    understood: readBy === "claude" && reading.understood ? reading.understood : describe(policy),
+    ignored: reading.ignored.slice(0, 4),
+    readBy,
+  });
+}
+
+// The replay half on its own, for a rule already read (scripts/examples.ts --keep-readings re-runs stored
+// readings after an engine change without asking Claude again).
+export function replayPolicy(policy: Policy, read: Pick<RuleResult, "understood" | "ignored" | "readBy">): RuleResult {
   const run = runAgent(scored, { policy, costs: file.costs, tuning: file.tuning, evalFrom: file.window.split });
 
   const label = (id: string) => (id === "out" ? "Sitting out" : file.arms.find((a) => a.id === id)?.label ?? id);
@@ -68,9 +78,7 @@ export async function tryRule(ruleText: string): Promise<RuleResult> {
   });
   return {
     policy,
-    understood: readBy === "claude" && reading.understood ? reading.understood : describe(policy),
-    ignored: reading.ignored.slice(0, 4),
-    readBy,
+    ...read,
     total: round(sum(run.rows, (r) => r.edge), 2),
     baseline: file.agent.total,
     moves: run.state.moves.length,
