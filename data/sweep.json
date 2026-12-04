@@ -9,8 +9,8 @@
       "horizonH": 48,
       "cooldownH": 3
     },
-    "train": 110.03893318003958,
-    "test": 96.3096417101877,
+    "train": 106.81639082462172,
+    "test": 94.45183696847084,
     "testMoves": 13,
     "testHoursByArm": {
       "2:w1": 342,
@@ -26,8 +26,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -42,8 +42,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -58,8 +58,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -74,8 +74,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -90,8 +90,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -106,8 +106,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -122,8 +122,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -138,8 +138,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 110.03893318003958,
-      "test": 96.3096417101877,
+      "train": 106.81639082462172,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -154,8 +154,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 97.01626522123387,
-      "test": 96.3096417101877,
+      "train": 94.1466106693189,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -170,8 +170,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 97.01626522123387,
-      "test": 96.3096417101877,
+      "train": 94.1466106693189,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -186,8 +186,8 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 97.01626522123387,
-      "test": 96.3096417101877,
+      "train": 94.1466106693189,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -202,8 +202,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 97.01626522123387,
-      "test": 96.3096417101877,
+      "train": 94.1466106693189,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -212,14 +212,62 @@
     },
     {
       "tuning": {
-        "gamma": 0.97,
+        "gamma": 0.95,
         "minHours": 6,
         "confidence": 0.5,
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 85.75398663659821,
-      "test": 96.3096417101877,
+      "train": 85.98032157599337,
+      "test": 94.45183696847084,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "2:w1": 342,
+        "out": 18
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.95,
+        "minHours": 6,
+        "confidence": 0.5,
+        "horizonH": 48,
+        "cooldownH": 3
+      },
+      "train": 85.98032157599337,
+      "test": 94.45183696847084,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "2:w1": 342,
+        "out": 18
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.95,
+        "minHours": 24,
+        "confidence": 0.5,
+        "horizonH": 12,
+        "cooldownH": 3
+      },
+      "train": 85.98032157599337,
+      "test": 94.45183696847084,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "2:w1": 342,
+        "out": 18
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.95,
+        "minHours": 24,
+        "confidence": 0.5,
+        "horizonH": 48,
+        "cooldownH": 3
+      },
+      "train": 85.98032157599337,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -234,24 +282,8 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 85.75398663659821,
-      "test": 96.3096417101877,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "2:w1": 342,
-        "out": 18
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.97,
-        "minHours": 24,
-        "confidence": 0.5,
-        "horizonH": 12,
-        "cooldownH": 3
-      },
-      "train": 85.75398663659821,
-      "test": 96.3096417101877,
+      "train": 82.72198280893727,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -266,8 +298,40 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 85.75398663659821,
-      "test": 96.3096417101877,
+      "train": 82.72198280893727,
+      "test": 94.45183696847084,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "2:w1": 342,
+        "out": 18
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.97,
+        "minHours": 6,
+        "confidence": 0.5,
+        "horizonH": 12,
+        "cooldownH": 3
+      },
+      "train": 80.78059069412791,
+      "test": 94.45183696847084,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "2:w1": 342,
+        "out": 18
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.97,
+        "minHours": 24,
+        "confidence": 0.5,
+        "horizonH": 12,
+        "cooldownH": 3
+      },
+      "train": 80.78059069412791,
+      "test": 94.45183696847084,
       "testMoves": 13,
       "testHoursByArm": {
         "2:w1": 342,
@@ -282,13 +346,13 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 84.446210316979,
-      "test": 78.65852404550789,
+      "train": 80.05438354254707,
+      "test": 77.02658801444687,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 78,
+        "out": 77,
         "9:w1": 6,
-        "2:w1": 276
+        "2:w1": 277
       }
     },
     {
@@ -299,13 +363,13 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 84.446210316979,
-      "test": 78.65852404550789,
+      "train": 80.05438354254707,
+      "test": 77.02658801444687,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 78,
+        "out": 77,
         "9:w1": 6,
-        "2:w1": 276
+        "2:w1": 277
       }
     },
     {
@@ -316,13 +380,13 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 84.446210316979,
-      "test": 78.65852404550789,
+      "train": 80.05438354254707,
+      "test": 77.02658801444687,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 78,
+        "out": 77,
         "9:w1": 6,
-        "2:w1": 276
+        "2:w1": 277
       }
     },
     {
@@ -333,45 +397,13 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 84.446210316979,
-      "test": 78.65852404550789,
+      "train": 80.05438354254707,
+      "test": 77.02658801444687,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 78,
+        "out": 77,
         "9:w1": 6,
-        "2:w1": 276
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.9,
-        "minHours": 6,
-        "confidence": 0.7,
-        "horizonH": 48,
-        "cooldownH": 3
-      },
-      "train": 79.50293935055876,
-      "test": 84.88142128826243,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "out": 59,
-        "2:w1": 301
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.9,
-        "minHours": 24,
-        "confidence": 0.7,
-        "horizonH": 48,
-        "cooldownH": 3
-      },
-      "train": 79.50293935055876,
-      "test": 84.88142128826243,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "out": 59,
-        "2:w1": 301
+        "2:w1": 277
       }
     },
     {
@@ -382,12 +414,12 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 79.3716678465626,
-      "test": 95.84025839633429,
+      "train": 75.19720157564683,
+      "test": 93.59001643538349,
       "testMoves": 13,
       "testHoursByArm": {
-        "2:w1": 341,
-        "out": 19
+        "2:w1": 340,
+        "out": 20
       }
     },
     {
@@ -398,12 +430,12 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 79.3716678465626,
-      "test": 95.84025839633429,
+      "train": 75.19720157564683,
+      "test": 93.59001643538349,
       "testMoves": 13,
       "testHoursByArm": {
-        "2:w1": 341,
-        "out": 19
+        "2:w1": 340,
+        "out": 20
       }
     },
     {
@@ -414,12 +446,12 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 79.3716678465626,
-      "test": 95.84025839633429,
+      "train": 75.19720157564683,
+      "test": 93.59001643538349,
       "testMoves": 13,
       "testHoursByArm": {
-        "2:w1": 341,
-        "out": 19
+        "2:w1": 340,
+        "out": 20
       }
     },
     {
@@ -430,12 +462,44 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 79.3716678465626,
-      "test": 95.84025839633429,
+      "train": 75.19720157564683,
+      "test": 93.59001643538349,
       "testMoves": 13,
       "testHoursByArm": {
-        "2:w1": 341,
-        "out": 19
+        "2:w1": 340,
+        "out": 20
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.9,
+        "minHours": 6,
+        "confidence": 0.7,
+        "horizonH": 48,
+        "cooldownH": 3
+      },
+      "train": 70.2850392066608,
+      "test": 82.46684575089512,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "out": 61,
+        "2:w1": 299
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.9,
+        "minHours": 24,
+        "confidence": 0.7,
+        "horizonH": 48,
+        "cooldownH": 3
+      },
+      "train": 70.2850392066608,
+      "test": 82.46684575089512,
+      "testMoves": 13,
+      "testHoursByArm": {
+        "out": 61,
+        "2:w1": 299
       }
     },
     {
@@ -446,12 +510,12 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 71.16805740960794,
-      "test": 84.88142128826243,
+      "train": 69.55828880370872,
+      "test": 82.46684575089512,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 59,
-        "2:w1": 301
+        "out": 61,
+        "2:w1": 299
       }
     },
     {
@@ -462,12 +526,12 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 71.16805740960794,
-      "test": 84.88142128826243,
+      "train": 69.55828880370872,
+      "test": 82.46684575089512,
       "testMoves": 13,
       "testHoursByArm": {
-        "out": 59,
-        "2:w1": 301
+        "out": 61,
+        "2:w1": 299
       }
     },
     {
@@ -478,13 +542,13 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 57.41293987832261,
-      "test": 87.22230023920908,
+      "train": 52.270672432243636,
+      "test": 84.12063026935698,
       "testMoves": 14,
       "testHoursByArm": {
-        "out": 32,
+        "out": 34,
         "9:w1": 11,
-        "2:w1": 317
+        "2:w1": 315
       }
     },
     {
@@ -495,111 +559,13 @@
         "horizonH": 12,
         "cooldownH": 3
       },
-      "train": 57.41293987832261,
-      "test": 87.22230023920908,
+      "train": 52.270672432243636,
+      "test": 84.12063026935698,
       "testMoves": 14,
       "testHoursByArm": {
-        "out": 32,
+        "out": 34,
         "9:w1": 11,
-        "2:w1": 317
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.95,
-        "minHours": 6,
-        "confidence": 0.5,
-        "horizonH": 12,
-        "cooldownH": 3
-      },
-      "train": 57.094241023749824,
-      "test": 96.3096417101877,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "2:w1": 342,
-        "out": 18
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.95,
-        "minHours": 6,
-        "confidence": 0.5,
-        "horizonH": 48,
-        "cooldownH": 3
-      },
-      "train": 57.094241023749824,
-      "test": 96.3096417101877,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "2:w1": 342,
-        "out": 18
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.95,
-        "minHours": 24,
-        "confidence": 0.5,
-        "horizonH": 12,
-        "cooldownH": 3
-      },
-      "train": 57.094241023749824,
-      "test": 96.3096417101877,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "2:w1": 342,
-        "out": 18
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.95,
-        "minHours": 24,
-        "confidence": 0.5,
-        "horizonH": 48,
-        "cooldownH": 3
-      },
-      "train": 57.094241023749824,
-      "test": 96.3096417101877,
-      "testMoves": 13,
-      "testHoursByArm": {
-        "2:w1": 342,
-        "out": 18
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.85,
-        "minHours": 6,
-        "confidence": 0.5,
-        "horizonH": 12,
-        "cooldownH": 3
-      },
-      "train": 51.60983571519145,
-      "test": 84.91016089506721,
-      "testMoves": 14,
-      "testHoursByArm": {
-        "9:w1": 7,
-        "2:w1": 310,
-        "out": 43
-      }
-    },
-    {
-      "tuning": {
-        "gamma": 0.85,
-        "minHours": 24,
-        "confidence": 0.5,
-        "horizonH": 12,
-        "cooldownH": 3
-      },
-      "train": 51.60983571519145,
-      "test": 84.91016089506721,
-      "testMoves": 14,
-      "testHoursByArm": {
-        "9:w1": 7,
-        "2:w1": 310,
-        "out": 43
+        "2:w1": 315
       }
     },
     {
@@ -610,13 +576,13 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 49.94875682073631,
-      "test": 76.67324474392048,
-      "testMoves": 16,
+      "train": 52.06350894239796,
+      "test": 85.02790977960542,
+      "testMoves": 14,
       "testHoursByArm": {
-        "out": 32,
-        "9:w1": 9,
-        "2:w1": 319
+        "out": 34,
+        "9:w1": 6,
+        "2:w1": 320
       }
     },
     {
@@ -627,13 +593,13 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 49.94875682073631,
-      "test": 76.67324474392048,
-      "testMoves": 16,
+      "train": 52.06350894239796,
+      "test": 85.02790977960542,
+      "testMoves": 14,
       "testHoursByArm": {
-        "out": 32,
-        "9:w1": 9,
-        "2:w1": 319
+        "out": 34,
+        "9:w1": 6,
+        "2:w1": 320
       }
     },
     {
@@ -644,13 +610,13 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 45.47605659293671,
-      "test": 73.6477154975681,
+      "train": 41.61094852167797,
+      "test": 70.66519130849686,
       "testMoves": 16,
       "testHoursByArm": {
         "9:w1": 10,
-        "2:w1": 307,
-        "out": 43
+        "2:w1": 306,
+        "out": 44
       }
     },
     {
@@ -661,13 +627,47 @@
         "horizonH": 48,
         "cooldownH": 3
       },
-      "train": 45.47605659293671,
-      "test": 73.6477154975681,
+      "train": 41.61094852167797,
+      "test": 70.66519130849686,
       "testMoves": 16,
       "testHoursByArm": {
         "9:w1": 10,
-        "2:w1": 307,
-        "out": 43
+        "2:w1": 306,
+        "out": 44
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.85,
+        "minHours": 6,
+        "confidence": 0.5,
+        "horizonH": 12,
+        "cooldownH": 3
+      },
+      "train": 41.28257445156762,
+      "test": 82.4641432853362,
+      "testMoves": 14,
+      "testHoursByArm": {
+        "9:w1": 7,
+        "2:w1": 309,
+        "out": 44
+      }
+    },
+    {
+      "tuning": {
+        "gamma": 0.85,
+        "minHours": 24,
+        "confidence": 0.5,
+        "horizonH": 12,
+        "cooldownH": 3
+      },
+      "train": 41.28257445156762,
+      "test": 82.4641432853362,
+      "testMoves": 14,
+      "testHoursByArm": {
+        "9:w1": 7,
+        "2:w1": 309,
+        "out": 44
       }
     }
   ]

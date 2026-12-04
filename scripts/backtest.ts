@@ -5,10 +5,11 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { scoreHours, runAgent, loadSeries, sum } from "../lib/replay";
 import { DEFAULT_POLICY, DEFAULT_TUNING } from "../lib/agent";
 import { POOL_IDS, POOLS } from "../lib/pool";
+import { MEASURED_COSTS } from "../lib/lp";
 import { compactHour, compactRow, round, toScored, type ReplayFile } from "../lib/data";
 
 const { series, start, end } = loadSeries((f) => readFileSync(f, "utf8"), POOL_IDS);
-const costs = { gasPerMoveUsd: 0.05 };
+const costs = MEASURED_COSTS;
 const split = start + 15 * 86400;
 const trainFrom = start + 3 * 86400;
 const sweep = JSON.parse(readFileSync("data/sweep.json", "utf8"));

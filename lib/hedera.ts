@@ -1,6 +1,6 @@
 // Writes to Hedera testnet as the operator account in the environment. Scripts only: the site never
 // holds a key, it reads the topic from the public mirror node.
-import { AccountId, Client, PrivateKey, TopicCreateTransaction, TopicId, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
+import { AccountId, Client, Hbar, PrivateKey, TopicCreateTransaction, TopicId, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 
 function parseKey(raw: string): PrivateKey {
   const k = raw.trim().replace(/^0x/, "");
@@ -23,7 +23,9 @@ export async function operator(): Promise<{ client: Client; key: PrivateKey; acc
     if (!res.ok) throw new Error(`no testnet account for ${evm} yet: fund it from the faucet first`);
     accountId = ((await res.json()) as { account: string }).account;
   }
-  const client = Client.forTestnet().setOperator(AccountId.fromString(accountId), key);
+  // Fees are set in US cents, so at about 5 cents an HBAR a token association (5 cents each) or a 1M-gas
+  // contract call costs more than the SDK's default 2 HBAR cap. (The SDK rejects caps over about 21 HBAR.)
+  const client = Client.forTestnet().setOperator(AccountId.fromString(accountId), key).setDefaultMaxTransactionFee(new Hbar(20));
   return { client, key, accountId };
 }
 

@@ -1,11 +1,10 @@
 // GET: the agent's newest decisions, read from its Hedera Consensus Service topic via the public mirror node.
 import { connection } from "next/server";
-import { readLog } from "@/lib/hcs";
+import { DEFAULT_TOPIC, readLog } from "@/lib/hcs";
 
 export async function GET() {
   await connection();
-  const topicId = process.env.HCS_TOPIC_ID || null;
-  if (!topicId) return Response.json({ topicId: null, messages: [] });
+  const topicId = process.env.HCS_TOPIC_ID || DEFAULT_TOPIC;
   try {
     const messages = await readLog(topicId, 48);
     return Response.json({ topicId, messages }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=60" } });

@@ -2,7 +2,7 @@
 // The agent's current answer and its decision log. Reads the Hedera topic through /api/log every minute;
 // until the topic has entries it shows the replay's latest decision, labelled as the replay.
 import { useEffect, useSyncExternalStore } from "react";
-import type { LogMessage, LoggedMessage } from "@/lib/hcs";
+import { hashscanNft, hashscanTx, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
 
 type LiveState = { topicId: string | null; messages: LoggedMessage[]; loaded: boolean };
 let state: LiveState = { topicId: null, messages: [], loaded: false };
@@ -36,6 +36,17 @@ const hour = (t: number) =>
 const ACTION: Record<string, string> = { stay: "Stayed", move: "Moved", sit_out: "Sat out" };
 const hashscan = (topic: string, seq: number) => `https://hashscan.io/testnet/topic/${topic}/message/${seq}`;
 
+// What the agent did on SaucerSwap testnet this hour, in a few words, with the position linked.
+function Placed({ x }: { x: TestnetExec }) {
+  const pos = x.pos ? <a href={hashscanNft(x.pos)} target="_blank" rel="noreferrer">position #{x.pos}</a> : null;
+  if (x.err) return <span className="x-bad">Failed: {x.err}</span>;
+  if (x.note === "opened") return <span>Opened {pos}</span>;
+  if (x.note === "moved") return <span>Closed the old position, opened {pos}</span>;
+  if (x.note === "already there") return <span>Kept {pos}, still in range</span>;
+  if (x.arm === "out") return <span>{x.tx.length ? "Closed its position, holding HBAR" : "Holding HBAR"}{x.note && x.note !== "sitting out" ? ` (${x.note})` : ""}</span>;
+  return <span>{x.note}</span>;
+}
+
 export function Now({ initial, labels }: { initial: LogMessage; labels: Record<string, string> }) {
   const live = useLive();
   const latest = live.messages[0];
@@ -57,6 +68,11 @@ export function Now({ initial, labels }: { initial: LogMessage; labels: Record<s
             <>replay, decided for {hour(m.t)}</>
           )}
         </span>
+        {latest?.x?.pos && !latest.x.err && (
+          <span>
+            <a href={hashscanNft(latest.x.pos)} target="_blank" rel="noreferrer">held on SaucerSwap testnet as position #{latest.x.pos}</a>
+          </span>
+        )}
       </p>
     </>
   );
@@ -106,6 +122,17 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
                   <a href={hashscan(live.topicId!, m.seq)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
                 </p>
                 <p className="log-why">{m.why}</p>
+                {m.x && (
+                  <p className="log-x">
+                    <span className="x-k">SaucerSwap testnet</span>
+                    <Placed x={m.x} />
+                    {m.x.tx.map((t) => {
+                      const [kind, id] = txKind(t);
+                      return <a key={id} href={hashscanTx(id)} target="_blank" rel="noreferrer">{kind ? `${kind} tx` : "transaction"}</a>;
+                    })}
+                    {m.x.fee > 0 && <span>{m.x.fee.toFixed(2)} HBAR in fees</span>}
+                  </p>
+                )}
               </li>
             ))
           : replay.map((r) => (

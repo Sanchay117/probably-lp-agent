@@ -23,6 +23,11 @@ export type Costs = {
   gasPerMoveUsd: number; // network fees to burn the old position and mint a new one
 };
 
+// What one move costs, measured on SaucerSwap V2 testnet on Dec 4 2026 (Hedera fees are set in dollars, so
+// mainnet pays the same): close 0.43 HBAR, unwrap the WHBAR it pays out 1.41, swap 0.34, open 1.32 to 1.38,
+// plus SaucerSwap's $0.05 mint fee (read from the mainnet factory), at $0.0487 an HBAR: $0.22.
+export const MEASURED_COSTS: Costs = { gasPerMoveUsd: 0.22 };
+
 // Token amounts held by liquidity L in range [sa, sb] when the pool's sqrt price is s.
 export function amounts(L: number, s: number, sa: number, sb: number): { a0: number; a1: number } {
   if (s <= sa) return { a0: L * (1 / sa - 1 / sb), a1: 0 };

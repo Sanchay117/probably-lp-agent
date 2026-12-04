@@ -5,6 +5,7 @@ import { Now, SureBars, DecisionLog } from "./ui/Live";
 import examplesJson from "@/generated/examples.json";
 import type { RuleResult } from "@/lib/try-rule";
 import { file, chartData, facts, breakdown, replayNow, replayLog, fmtUsd } from "@/lib/view";
+import { AGENT_ACCOUNT, DEFAULT_TOPIC, hashscanAccount, hashscanTopic } from "@/lib/hcs";
 
 const examples = examplesJson as unknown as Record<string, RuleResult>;
 const REPO = process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/Sanchay117/probably-lp-agent";
@@ -119,8 +120,8 @@ export default function Page() {
         <p className="eyebrow">Decision log on Hedera Consensus Service</p>
         <h2>Every hour, on the record.</h2>
         <p className="section-lead">
-          At the top of each hour the agent decides from the swaps so far, then writes what it will do and why to a public Hedera topic while
-          that hour is still running. The network sets the timestamp, so the track record can&apos;t be edited or cherry-picked later.
+          At the top of each hour the agent decides from the swaps so far, places that decision on SaucerSwap testnet, then writes what it did
+          and why, with links to the transactions, to a public Hedera topic while that hour is still running. The network sets the timestamp, so the track record can&apos;t be edited or cherry-picked later.
         </p>
         <div className="log-grid">
           <SureBars initial={now} labels={labels} />
@@ -150,8 +151,8 @@ export default function Page() {
               <p>It moves only if six checks pass: {file.tuning.minHours} hours of evidence, at least {Math.round(file.tuning.confidence * 100)}% sure, pays back within {file.tuning.horizonH} hours, {file.tuning.cooldownH} hours since the last move, under your daily limit, and a calm enough market for your rule.</p>
             </li>
             <li>
-              <h3>Write it down</h3>
-              <p>The decision, its probability, the checks and the reason go to a Hedera topic minutes into the hour. The next entry says what the hour earned. When your rule forces a move, the reason quotes your rule.</p>
+              <h3>Act, then write it down</h3>
+              <p>Its testnet account holds the chosen pool and range on SaucerSwap V2 with a 20 HBAR position, closing and minting real positions when it moves. Then the decision, its probability, the checks, the reason and the transactions go to a Hedera topic minutes into the hour. When your rule forces a move, the reason quotes your rule.</p>
             </li>
           </ol>
         </div>
@@ -167,17 +168,18 @@ export default function Page() {
               <li><strong>Learns from every real swap.</strong> {n(file.pools[0].swaps)} HBAR/USDC, {n(file.pools[1].swaps)} SAUCE/HBAR and {n(file.pools[2].swaps)} HBARX/HBAR swaps from Hedera mainnet, read from the public mirror node.</li>
               <li><strong>Says how sure it is.</strong> Every decision carries a probability and the checks it passed or failed.</li>
               <li><strong>Puts your rule first.</strong> Pool limits, range limits and the price-move brake override anything it believes.</li>
+              <li><strong>Acts on testnet, every hour.</strong> Its own account, <a href={hashscanAccount(AGENT_ACCOUNT)} target="_blank" rel="noreferrer">{AGENT_ACCOUNT}</a>, holds the chosen pool and range on SaucerSwap V2 testnet, and each move closes and mints real V2 positions.</li>
               <li><strong>Logs before it knows.</strong> Each decision reaches Hedera while its hour is still running, so the record can&apos;t be picked afterwards.</li>
+              <li><strong>Pays measured fees.</strong> Each move in the replay pays the pool fee on the tokens swapped plus ${file.costs.gasPerMoveUsd.toFixed(2)} in network fees, measured on testnet: close, unwrap, swap and open, with SaucerSwap&apos;s $0.05 mint fee.</li>
             </ul>
           </div>
           <div>
             <h3 className="dd-h dd-no">Doesn&apos;t</h3>
             <ul>
-              <li><strong>Hold or move your money.</strong> Positions are simulated on real swaps. There is no wallet to connect.</li>
-              <li><strong>Trade on mainnet.</strong> A testnet mirror of its moves on SaucerSwap is being built. Mainnet would need your own key and your own decision.</li>
+              <li><strong>Hold or move your money.</strong> The $1,000 is simulated on real mainnet swaps, and the testnet position uses test HBAR. There is no wallet to connect.</li>
+              <li><strong>Trade on mainnet.</strong> That would need your own key and your own decision. Testnet pools have their own prices and few swaps, so the testnet position shows the actions, not the earnings.</li>
               <li><strong>Count SAUCE&apos;s own price risk.</strong> Scores compare a position with holding the same tokens. If SAUCE falls, holding SAUCE falls too, and that loss isn&apos;t in these numbers.</li>
               <li><strong>Know next epoch&apos;s rewards.</strong> LARI weights change every two weeks. The replay uses each epoch&apos;s published weights; epoch 80&apos;s PRSM rewards aren&apos;t counted.</li>
-              <li><strong>Model network fees exactly.</strong> Each move pays the pool fee on the tokens swapped plus an estimated $0.05.</li>
             </ul>
           </div>
         </div>
@@ -194,6 +196,7 @@ export default function Page() {
             <ul>
               <li><a href="https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/0.0.3964804/results/logs?limit=5" target="_blank" rel="noreferrer">Hedera mirror node: swap events</a></li>
               <li><a href="https://api.saucerswap.finance/v2/rewards" target="_blank" rel="noreferrer">SaucerSwap API: LARI budgets and weights</a></li>
+              <li><a href={hashscanAccount(AGENT_ACCOUNT)} target="_blank" rel="noreferrer">The agent&apos;s testnet account</a> and <a href={hashscanTopic(DEFAULT_TOPIC)} target="_blank" rel="noreferrer">its decision log</a> on HashScan</li>
               <li>Rules read by Claude (Anthropic) into checked settings</li>
               {REPO && <li><a href={REPO} target="_blank" rel="noreferrer">Code</a></li>}
             </ul>

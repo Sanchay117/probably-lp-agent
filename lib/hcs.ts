@@ -17,6 +17,17 @@ export type LogMessage = {
   checks: string; // six checks as pass flags, e.g. "110111" (evidence, confident, pays, cooldown, daily, calm)
   hbar: number; // $ per HBAR at the top of the hour
   why: string; // the reason, in plain words
+  x?: TestnetExec; // what the agent did on SaucerSwap testnet to hold `at` (missing on dry runs)
+};
+
+// The hour's trade on SaucerSwap V2 testnet, placed before the message is written.
+export type TestnetExec = {
+  arm: string; // the place held on testnet after this hour's transactions ("out": holding HBAR)
+  pos: number | null; // its position NFT serial
+  tx: ([string, string] | string)[]; // [kind, transaction id] sent this hour, in order (close, unwrap, swap, open); bare ids in message #1
+  fee: number; // network fees paid for them, HBAR
+  note?: string;
+  err?: string; // set when a step failed; `tx` still lists what landed
 };
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -47,6 +58,14 @@ export function toLogMessage(d: Decision, opts: { hbarUsd: number; lastEdge: num
 }
 
 export const MIRROR_TESTNET = "https://testnet.mirrornode.hedera.com";
+// The agent's public decision log (created Dec 4 2026, no admin key) and its testnet account.
+export const DEFAULT_TOPIC = "0.0.11729848";
+export const AGENT_ACCOUNT = "0.0.11729739";
+export const hashscanAccount = (id: string) => `https://hashscan.io/testnet/account/${id}`;
+// Transaction ids as the SDK prints them (0.0.1@123.456) or as the mirror node does (0.0.1-123-456).
+export const hashscanTx = (txId: string) => `https://hashscan.io/testnet/transaction/${txId.replace("@", "-").replace(/\.(\d+)$/, "-$1")}`;
+export const hashscanNft = (serial: number) => `https://hashscan.io/testnet/token/0.0.1310436/${serial}`; // SaucerSwap V2 testnet LP NFT
+export const txKind = (t: [string, string] | string): [string, string] => (Array.isArray(t) ? t : ["", t]);
 export const hashscanTopic = (topicId: string) => `https://hashscan.io/testnet/topic/${topicId}`;
 export const hashscanMessage = (topicId: string, seq: number) => `https://hashscan.io/testnet/topic/${topicId}/message/${seq}`;
 
