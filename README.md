@@ -26,7 +26,7 @@ The agent has its own testnet account, [0.0.11729739](https://hashscan.io/testne
 - **Moving:** it closes the old position (`decreaseLiquidity`, `collect`, `burn` in one multicall), turns the WHBAR it gets back into HBAR through SaucerSwap's WhbarHelper, swaps HBAR for the other token if it's short, and mints a new position around the testnet price.
 - **Sitting out:** it closes the position and holds HBAR.
 
-Every transaction id goes into that hour's HCS message, and the site links each one on HashScan. The first live hour, Dec 4 14:00 UTC: [message #1](https://hashscan.io/testnet/transaction/1796395448.103237726/message), which opened [position #508](https://hashscan.io/testnet/token/0.0.1310436/508) in [this transaction](https://hashscan.io/testnet/transaction/0.0.11729739-1796395435-868633774).
+Every transaction id goes into that hour's HCS message, and the site links each one on HashScan. The first live hour, Dec 4 14:00 UTC: [message #1](https://hashscan.io/testnet/transaction/1796395448.103237726/message), which opened [position #508](https://hashscan.io/testnet/token/0.0.1310436/508) in [this transaction](https://hashscan.io/testnet/transaction/0.0.11729739-1796395435-868633774). At 17:00 UTC the testnet price had left that range, so it closed #508 and minted [position #514](https://hashscan.io/testnet/token/0.0.1310436/514) on its own ([message #4](https://hashscan.io/testnet/transaction/1796404346.166963699/message)).
 
 What a move costs, measured on Dec 4 (Hedera fees are set in dollars, so mainnet pays the same; $0.0487 an HBAR):
 
