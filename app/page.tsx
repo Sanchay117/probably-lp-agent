@@ -1,6 +1,7 @@
 import Blob from "./ui/Blob";
 import RuleBox from "./ui/RuleBox";
 import Fleet from "./ui/Fleet";
+import Uniswap from "./ui/Uniswap";
 import ReplayChart from "./ui/ReplayChart";
 import { Now, SureBars, DecisionLog } from "./ui/Live";
 import examplesJson from "@/generated/examples.json";
@@ -36,6 +37,7 @@ export default function Page() {
           <a href="#replay">Replay</a>
           <a href="#log">Log</a>
           <a href="#fleet">Fleet</a>
+          <a href="#uniswap">Uniswap</a>
           <a href="#how">How it decides</a>
           {REPO && <a href={REPO} target="_blank" rel="noreferrer">Code</a>}
         </nav>
@@ -110,8 +112,8 @@ export default function Page() {
                 <strong>${f.setAndForget.w20.toFixed(0)}</strong> in a ±20% range. Holding the same tokens: <strong>${f.hold.toFixed(0)}</strong>.
               </p>
               <p>
-                Every HBAR/USDC range lost to holding, from {fmtUsd(f.usdcRange.best)} to {fmtUsd(f.usdcRange.worst)} per $1,000, even after up to $232 in
-                fees. HBAR fell about 30% over the month, and price moves cost more than the fees paid.
+                Every HBAR/USDC range lost to holding, from {fmtUsd(f.usdcRange.best)} to {fmtUsd(f.usdcRange.worst)} per $1,000, even after up to $
+                {f.usdcMaxFees.toFixed(0)} in fees. HBAR fell about 30% over the month, and price moves cost more than the fees paid.
               </p>
             </div>
           </div>
@@ -145,8 +147,12 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="wrap" id="how">
-        <div>
+      <section className="wrap" id="uniswap">
+        <Uniswap repo={REPO} />
+      </section>
+
+      <section className="band" id="how">
+        <div className="wrap">
           <p className="eyebrow">How it decides</p>
           <h2>Five steps, every hour.</h2>
           <ol className="steps">
@@ -174,8 +180,8 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="band" id="honest">
-        <div className="wrap">
+      <section className="wrap" id="honest">
+        <div>
         <p className="eyebrow">What it does, and what it doesn&apos;t</p>
         <h2>The honest version.</h2>
         <div className="dd card">

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # live agent swap cache (the committed snapshot lives in data/)
 /data/live/
+
+# Uniswap swaps fetched from a public RPC by scripts/uniswap.ts (large; re-fetch to reproduce)
+/data/uniswap/

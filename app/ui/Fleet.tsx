@@ -13,7 +13,7 @@ type Agent = {
   hedera: string | null;
   hcs: string | null;
 };
-type FleetData = { parent: string; generation: number; history: Generation[]; agents: Agent[]; error?: string };
+type FleetData = { parent: string; generation: number; history: Generation[]; agents: Agent[]; mcp?: string | null; error?: string };
 
 const money = (x: number) => `${x < 0 ? "−" : x > 0 ? "+" : ""}$${Math.abs(x).toFixed(2)}`;
 const ensApp = (name: string) => `https://sepolia.app.ens.domains/${name}`;
@@ -97,6 +97,12 @@ export default function Fleet({ labels }: { labels: Record<string, string> }) {
             ))}
           </ol>
         </div>
+      )}
+      {data.mcp && (
+        <p className="fleet-mcp">
+          Other agents can ask the fleet where it sits, replay a rule or read these records over MCP at <code>{data.mcp}</code>, the address in{" "}
+          {data.parent}&apos;s <code>agent-endpoint[mcp]</code> record.
+        </p>
       )}
     </div>
   );

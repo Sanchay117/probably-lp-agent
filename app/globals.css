@@ -214,6 +214,14 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .fleet-history b { font-family: var(--font-mono), monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .fh-when { font-family: var(--font-mono), monospace; font-size: 11.5px; color: var(--ink-faint); margin-right: 6px; }
 .fl-acts a { color: var(--teal); }
+.fleet-mcp { margin-top: 20px; font-size: 14px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.fleet-mcp code { font-family: var(--font-mono), monospace; font-size: 12.5px; color: var(--ink); }
+.uni-facts { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; font-size: 14px; color: var(--ink-soft); }
+.uni-facts li { padding-left: 14px; border-left: 2px solid var(--hair-soft); }
+.uni-facts a, #uniswap .card-sub a { color: var(--teal); }
+.uni-facts code { font-family: var(--font-mono), monospace; font-size: 12.5px; color: var(--ink); }
+.uni-facts q { color: var(--ink); }
+#uniswap .split + .card-sub, #uniswap .card > .card-sub:last-child { margin-top: 14px; }
 .log-x { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 8px; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--ink-soft); }
 .log-x .x-k { color: var(--teal-ink); font-weight: 600; }
 .log-x .x-bad { color: var(--bad); }

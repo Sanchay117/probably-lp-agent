@@ -23,7 +23,7 @@ export const ROLE_UNREGISTER = 1n << 12n;
 export const ROLE_SET_RESOLVER = 1n << 24n;
 // What the owner lets the agent's own key do (scripts/ens-setup.ts): register and prune subnames in the fleet
 // registry, and set these record keys. Not the parent name itself, its resolver, its addresses or `url`.
-export const AGENT_KEYS = ["agent-context", "agent-endpoint[web]", "description", "probably.record", "probably.fleet", "probably.generation", "probably.history"];
+export const AGENT_KEYS = ["agent-context", "agent-endpoint[web]", "agent-endpoint[mcp]", "description", "probably.record", "probably.fleet", "probably.generation", "probably.history"];
 export const ZERO = "0x0000000000000000000000000000000000000000";
 export const ZERO32 = "0x" + "0".repeat(64);
 

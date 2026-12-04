@@ -69,9 +69,14 @@ export default function ReplayChart({ t, series, outSpans }: { t: number[]; seri
           <li key={s.id}><svg width="18" height="8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke={s.color} strokeWidth={s.hero ? 3 : 2} strokeOpacity={s.faint ? 0.55 : 1} strokeLinecap="round" /></svg>{s.label}</li>
         ))}
         <li><svg width="18" height="8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="currentColor" strokeWidth="1" /></svg>Holding the same tokens</li>
-        <li><svg width="12" height="10" aria-hidden="true"><rect width="12" height="10" rx="2" className="out-swatch" /></svg>Probably sat out</li>
+        {outSpans.length > 0 && <li><svg width="12" height="10" aria-hidden="true"><rect width="12" height="10" rx="2" className="out-swatch" /></svg>Probably sat out</li>}
       </ul>
-      <svg width={w} height={H} role="img" aria-label="Running total in dollars per $1,000 over holding, Nov 19 to Dec 4. Probably ends at plus 96 dollars, SAUCE/HBAR plus or minus 1 percent at plus 116, HBAR/USDC plus or minus 20 percent at minus 16, HBAR/USDC plus or minus 5 percent at minus 63.">
+      <svg
+        width={w}
+        height={H}
+        role="img"
+        aria-label={`Running total in dollars per $1,000 over holding, ${day(t0)} to ${day(t1)}. ${series.map((s) => `${s.label} ends at ${money(s.values[s.values.length - 1], 0)}`).join(", ")}.`}
+      >
         {outSpans.map(([a, b]) => (
           <rect key={a} x={x(a)} y={m.t} width={Math.max(1, x(b) - x(a))} height={ih} className="out-band" />
         ))}

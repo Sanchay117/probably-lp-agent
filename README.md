@@ -14,6 +14,7 @@ Over Nov 19 to Dec 4 2026, fifteen days the agent had never seen:
 - **SAUCE/HBAR paid**, mostly through SaucerSwap's LARI rewards.
 - **The agent found that from swaps alone** and made **+$94.45 per $1,000 over holding**: 13 moves, 342 hours in SAUCE/HBAR ±1%, 18 hours sitting out after HBAR jumped more than 3% in an hour. The best single choice in hindsight made +$115.54.
 - **It wasn't tuned on those days.** Its caution settings were picked on Nov 7 to 19. All 40 settings tried made between +$71 and +$94 on the unseen window.
+- **On Uniswap v3 it stayed out.** Pointed unchanged at Ethereum's ETH/USDC pools for the same days, it was never more than 40% sure, so it never entered. 8 of the 10 ranges lost to holding there. [Details below.](#the-same-agent-on-uniswap-v3)
 
 Measured by us on Dec 4 2026 from 79,049 mainnet swaps (75,630 HBAR/USDC, 2,933 SAUCE/HBAR, 486 HBARX/HBAR) read from the public mirror node. Every move pays the pool fee on the tokens swapped plus $0.22 in network fees, measured on testnet (below). The swaps are committed in `data/`, so `npx tsx scripts/backtest.ts` gives the same numbers.
 
@@ -66,6 +67,65 @@ Hedera mainnet mirror node ── every SaucerSwap V2 swap ──▶ score 15 po
 
 Type a rule into the site, for example "Only ranges of ±10% or wider" or "Sit out whenever HBAR moves more than 1.5% in an hour". Claude reads it into settings the agent can check (pools, narrowest and widest range, price brake, moves per day, capital) and lists anything it couldn't express. The agent then replays the fifteen days under your rule, so you see what it would have done and why. Without an API key, a plain parser reads the rule instead, and the site says so.
 
+## The fleet, on ENS
+
+Six agents run side by side, each the same learner under a different rule, and each one is a subname of `probably.eth` on Sepolia (ENSv2). Its ENS records are its identity and its track record:
+
+| Record | On | Holds |
+|---|---|---|
+| `agent-context` (ENSIP-26) | each agent | its rule and settings, its generation and parent, as JSON |
+| `agent-endpoint[web]`, `agent-endpoint[mcp]` (ENSIP-26) | the parent and each agent | the site, and the [MCP endpoint](#ask-it-over-mcp) other agents can query |
+| `probably.record` | each agent | this week's result over holding, moves, rank and where it sits now, rewritten every hour |
+| `probably.hedera-account`, `probably.hcs-topic` | `default`, the agent that trades | where it trades and logs on Hedera |
+| `probably.fleet`, `probably.generation`, `probably.history` | the parent | the roster, and what evolution did |
+
+**Evolution, every 6 hours.** The agent scores every rule on the last week of live swaps, unregisters the weakest (never `default`, which trades on Hedera) and registers a variant of the strongest with one setting changed, preferring one that would have traded differently. It also clears the pruned agent's records: an unregistered subname falls back to the parent's resolver and would otherwise keep resolving.
+
+**Delegated rights, not the owner's key.** The owner registers `probably.eth`, deploys the name's own registry and resolver through ENSv2's VerifiableFactory, and grants the agent's key exactly two things through ENSv2's role-based access control: `ROLE_REGISTRAR | ROLE_UNREGISTER` on the fleet's registry, and setter rights for 8 text keys on the resolver ([`scripts/ens-setup.ts:86`](scripts/ens-setup.ts#L86)). With those, the agent adds and removes agents and writes their records. It can't transfer the name, change a resolver or touch an address, and every name stays the owner's. Without the role, the agent's `register` reverts with `EACUnauthorizedAccountRoles`; we checked.
+
+**Nothing hard-coded.** The site and the MCP endpoint start from the parent name alone and read the rest through the Universal Resolver ([`lib/fleet-read.ts`](lib/fleet-read.ts)).
+
+Status, Dec 4: the whole flow (setup, seed, hourly track records, two evolutions signed by the agent's key, endpoint records) passes on a local fork of Sepolia. The names go live on Sepolia next.
+
+## The same agent on Uniswap v3
+
+SaucerSwap V2 is a fork of Uniswap v3: the same `Swap` event, the same square-root price and liquidity math. So we ran the agent unchanged on Ethereum's two ETH/USDC pools for the same 30 days, Nov 4 to Dec 4 2026, judged on the same last 15:
+
+- **214,492 real swaps**, read straight from the pools' `Swap` events (194,373 in the 0.05% pool, 20,119 in the 0.3%) and decoded by the same function that decodes SaucerSwap's.
+- **It stayed out.** It was never more than 40% sure that any range was best (it moves at 70%), so it never entered and ended level with holding. For 260 of the 360 hours, the range it rated highest was one that ended behind holding.
+- **8 of the 10 ranges lost to holding**, from −$4.18 (0.05% ±20%) to −$150.07 (0.3% ±1%) per $1,000. Only the wide 0.3% ranges won: +$5.54 (±10%) and +$4.81 (±20%). ETH fell from $1,802 to $1,544.
+- **A move costs $0.26**, measured by doing one on the mainnet contracts on a local fork: close 222,020 gas, swap 116,274, open 414,607, at 0.22 gwei and ETH at $1,558.
+- **Its settings were never tuned on Ethereum.** They're the ones picked on Hedera's Nov 7 to 19 swaps.
+
+| Contract (Ethereum mainnet) | Address | Used for |
+|---|---|---|
+| ETH/USDC 0.05% pool | [`0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640`](https://etherscan.io/address/0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640) | `Swap` events; `slot0().feeProtocol`, so LPs keep 3/4 of the fee |
+| ETH/USDC 0.3% pool | [`0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8`](https://etherscan.io/address/0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8) | `Swap` events; `slot0().feeProtocol`, so LPs keep 5/6 |
+| UniswapV3Factory | [`0x1F98431c8aD98523631AE4a59f267346ea31F984`](https://etherscan.io/address/0x1F98431c8aD98523631AE4a59f267346ea31F984) | `getPool`, to confirm both pools |
+| NonfungiblePositionManager | [`0xC36442b4a4522E871399CD717aBDD847Ab11FE88`](https://etherscan.io/address/0xC36442b4a4522E871399CD717aBDD847Ab11FE88) | `mint`, and `decreaseLiquidity`, `collect` and `burn` in one multicall (the measured move) |
+| SwapRouter02 | [`0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45`](https://etherscan.io/address/0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45) | `exactInputSingle` (the measured move) |
+
+Where it is in the code:
+
+- [`lib/uniswap.ts:79`](lib/uniswap.ts#L79) `fetchUniSwaps`: `Swap` and `SetFeeProtocol` logs in 2,000-block chunks from keyless RPCs.
+- [`lib/mirror.ts:34`](lib/mirror.ts#L34) `decodeSwap`: one decoder for both chains' `Swap` events.
+- [`lib/lp.ts:177`](lib/lp.ts#L177): a position's share of each swap's fee, after the protocol's cut.
+- [`lib/uniswap.ts:130`](lib/uniswap.ts#L130) `scoreUniswap`: every range, hour by hour, against holding.
+- [`scripts/uniswap-gas.ts:39`](scripts/uniswap-gas.ts#L39) `move`: the measured move on a mainnet fork.
+- [`scripts/uniswap.ts`](scripts/uniswap.ts): `fetch` and `replay`, writing `generated/uniswap.json`, which the site reads.
+
+What we'd tell the Uniswap team: [FEEDBACK.md](FEEDBACK.md).
+
+## Ask it over MCP
+
+`/api/mcp` is a read-only MCP server (Streamable HTTP, JSON responses) with three tools, and each agent's `agent-endpoint[mcp]` record points to it:
+
+- `where_now`: this hour's decision from the HCS log, how sure it is, why, and its testnet transactions.
+- `try_rule`: replay a plain-language rule on the fifteen days.
+- `fleet`: every agent as ENS has it, ranked, with what evolution did.
+
+To add it to Claude Code: `claude mcp add --transport http probably <site>/api/mcp`.
+
 ## Why Hedera
 
 - **The whole market is public.** Every SaucerSwap V2 swap event is on the mirror node, so the agent learns from all of them, not a sample, with no indexer of its own.
@@ -98,7 +158,25 @@ npx tsx --env-file-if-exists=.env scripts/testnet.ts status     # balances, posi
 npx tsx --env-file-if-exists=.env scripts/live.ts               # decide, trade on testnet, log to HCS
 ```
 
-Environment (`.env`): `HEDERA_PRIVATE_KEY` is the only secret the agent needs (its account is looked up from the key). `HCS_TOPIC_ID` defaults to the public topic above. `ANTHROPIC_API_KEY` reads rules with Claude. `TESTNET_POSITION_HBAR` sets the position size (default 20). `.github/workflows/hourly.yml` runs the agent at 7 minutes past every hour with the repository secret `HEDERA_PRIVATE_KEY`.
+The fleet on ENS (Sepolia). The owner's key runs the first two once; after that the agent's own key, `HEDERA_PRIVATE_KEY` reused on Sepolia, runs the fleet:
+
+```bash
+npx tsx --env-file-if-exists=.env scripts/ens-setup.ts          # owner: register the name, deploy its registry and resolver, delegate to the agent
+npx tsx --env-file-if-exists=.env scripts/fleet.ts seed         # owner: plant generation 1
+npx tsx --env-file-if-exists=.env scripts/fleet.ts evolve       # agent: prune the weakest, spawn a variant (every 6 hours)
+npx tsx --env-file-if-exists=.env scripts/fleet.ts endpoints    # after deploying, with SITE_URL set: the endpoint records
+npx tsx scripts/ens-read.ts                                     # read it all back through the Universal Resolver
+```
+
+Uniswap v3 (keyless public RPCs; the gas script needs `anvil --fork-url <mainnet RPC> --port 8547`):
+
+```bash
+npx tsx scripts/uniswap.ts fetch      # 30 days of ETH/USDC swaps from both pools
+npx tsx scripts/uniswap.ts replay     # the agent on them; writes generated/uniswap.json
+npx tsx scripts/uniswap-gas.ts        # measure one move on the mainnet contracts
+```
+
+Environment (`.env`): `HEDERA_PRIVATE_KEY` is the only secret the agent needs (its account is looked up from the key). `HCS_TOPIC_ID` defaults to the public topic above. `ANTHROPIC_API_KEY` reads rules with Claude. `TESTNET_POSITION_HBAR` sets the position size (default 20). `SEPOLIA_PRIVATE_KEY` is the ENS name's owner, used only for setup and seeding. `SITE_URL` is the deployed site, for the endpoint records. `ENS_PARENT` (default `probably.eth`), `SEPOLIA_RPC_URL`, `ETH_RPC_URL` and `ETH_LOGS_RPC_URL` override the defaults. `.github/workflows/hourly.yml` runs the agent at 7 minutes past every hour with the repository secret `HEDERA_PRIVATE_KEY`, then the fleet: track records every hour, evolution at 00, 06, 12 and 18 UTC.
 
 ## Code
 
@@ -115,6 +193,11 @@ Environment (`.env`): `HEDERA_PRIVATE_KEY` is the only secret the agent needs (i
 | `lib/hcs.ts`, `lib/hedera.ts` | Decision log format; read from the mirror node, write to HCS |
 | `scripts/live.ts` | The hourly agent: decide, act on testnet, log |
 | `scripts/testnet.ts` | Check or move the testnet position by hand |
+| `lib/ens.ts`, `scripts/ens-setup.ts` | ENSv2 on Sepolia: register the name, deploy its registry and resolver, delegate roles to the agent |
+| `lib/fleet.ts`, `scripts/fleet.ts` | The fleet: fitness, variants, seed, evolve, track records, endpoint records |
+| `lib/fleet-read.ts`, `scripts/ens-read.ts` | Read the fleet back through the Universal Resolver |
+| `app/api/mcp/route.ts` | The MCP endpoint |
+| `lib/uniswap.ts`, `scripts/uniswap.ts`, `scripts/uniswap-gas.ts` | Uniswap v3: read swaps, score every range, replay the agent, measure a move |
 | `app/` | The site (Next.js) |
 
 Not financial advice.

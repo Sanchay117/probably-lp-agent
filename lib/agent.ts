@@ -88,10 +88,12 @@ export function moveCostPer1k(from: Arm, to: Arm, feePips: (poolId: number) => n
 export function decide(
   state: AgentState,
   policy: Policy,
-  ctx: { now: number; lastHourMovePct: number; arms: Arm[]; moveCost: (from: Arm, to: Arm) => number; seed?: number },
+  // asset: what the brake watches (HBAR on SaucerSwap, ETH on Uniswap's ETH/USDC pools)
+  ctx: { now: number; lastHourMovePct: number; arms: Arm[]; moveCost: (from: Arm, to: Arm) => number; seed?: number; asset?: string },
   tuning: Tuning = DEFAULT_TUNING,
 ): Decision {
   const { horizonH, cooldownH, minHours, confidence } = tuning;
+  const asset = ctx.asset ?? "HBAR";
   const byId = new Map(ctx.arms.map((a) => [a.id, a]));
   byId.set("out", OUT);
   const label = (id: string) => byId.get(id)?.label ?? id;
@@ -109,9 +111,9 @@ export function decide(
   const brake = policy.sitOutIfHourMovePct;
   const moved = Math.abs(ctx.lastHourMovePct).toFixed(1);
   if (brake !== null && Math.abs(ctx.lastHourMovePct) > brake) {
-    const checks = [{ name: "Calm market", pass: false, detail: `HBAR moved ${moved}% in the last hour (limit ${brake}%)` }];
-    if (from === "out") return { ...base, to: "out", action: "stay", checks, reason: `Still sitting out. HBAR moved ${moved}% in the last hour. ${rule}` };
-    return { ...base, to: "out", action: "sit_out", checks, reason: `Pulled out of ${label(from)} and sat out. HBAR moved ${moved}% in the last hour, more than your ${brake}% limit. ${rule}` };
+    const checks = [{ name: "Calm market", pass: false, detail: `${asset} moved ${moved}% in the last hour (limit ${brake}%)` }];
+    if (from === "out") return { ...base, to: "out", action: "stay", checks, reason: `Still sitting out. ${asset} moved ${moved}% in the last hour. ${rule}` };
+    return { ...base, to: "out", action: "sit_out", checks, reason: `Pulled out of ${label(from)} and sat out. ${asset} moved ${moved}% in the last hour, more than your ${brake}% limit. ${rule}` };
   }
 
   // A position the rule no longer allows (the user changed it) has to go, whatever the beliefs say.
@@ -134,7 +136,7 @@ export function decide(
       : { name: "Pays for itself", pass: gainPerDay >= cost, detail: `expected gain ${money(gainPerDay)} over ${horizonH} h per $1,000 vs move cost ${money(cost)}` },
     { name: "Cooldown", pass: sinceMoveH >= cooldownH, detail: sinceMoveH === Infinity ? "no recent move" : `last move ${sinceMoveH.toFixed(1)} h ago (wait ${cooldownH} h)` },
     { name: "Daily limit", pass: movesToday < policy.maxMovesPerDay, detail: `${movesToday} of ${policy.maxMovesPerDay} moves used in 24 h` },
-    { name: "Calm market", pass: true, detail: brake === null ? "no limit set" : `HBAR moved ${moved}% in the last hour (limit ${brake}%)` },
+    { name: "Calm market", pass: true, detail: brake === null ? "no limit set" : `${asset} moved ${moved}% in the last hour (limit ${brake}%)` },
   ];
 
   if (forced) {
@@ -154,7 +156,8 @@ export function decide(
   if (failed.length) {
     return {
       ...base, to: from, action: "stay", checks,
-      reason: `${from === "out" ? "Sitting out" : `Staying in ${label(from)}`}. ${label(candidate)} looks better (${pct(pBest[candidate])} sure), but ${failed.map((c) => `${FAILED[c.name] ?? c.name} (${c.detail})`).join("; ")}.`,
+      // The sentence already says how sure it is, so a failed Confident check only adds the bar it missed.
+      reason: `${from === "out" ? "Sitting out" : `Staying in ${label(from)}`}. ${label(candidate)} looks better (${pct(pBest[candidate])} sure), but ${failed.map((c) => `${FAILED[c.name] ?? c.name} (${c.name === "Confident" ? `it needs ${pct(confidence)}` : c.detail})`).join("; ")}.`,
     };
   }
 

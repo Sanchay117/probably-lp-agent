@@ -1,0 +1,20 @@
+{
+  "measuredAt": "2026-12-04T15:38:33.605Z",
+  "steps": {
+    "swap": 116274,
+    "mint": 414607,
+    "close": 222020
+  },
+  "firstRound": {
+    "swap": 142052,
+    "mint": 451607,
+    "close": 222020
+  },
+  "gasPerMove": 752901,
+  "baseGwei": 0.121120214,
+  "tipGwei": 0.1,
+  "gwei": 0.221120214,
+  "ethUsd": 1557.9973204165635,
+  "usd": 0.2593779338137694,
+  "note": "752,901 gas (close 222,020, swap 116,274, open 414,607) at 0.221 gwei (median base fee 0.121 + tip 0.100) and ETH at $1558"
+}

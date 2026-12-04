@@ -144,13 +144,17 @@ export function runAgent(
     evalFrom?: number; // before this the agent only learns and holds nothing
     until?: number; // stop before this hour (to cut a training window)
     initial?: Pick<AgentState, "current" | "lastMoveAt" | "moves">;
+    pools?: Record<number, PoolConfig>; // SaucerSwap's by default; lib/uniswap.ts passes Uniswap's
+    asset?: string; // what the brake watches, "HBAR" by default
   },
 ): AgentRun {
   const tuning = opts.tuning ?? DEFAULT_TUNING;
   const { arms } = scored;
   const armById = new Map<string, Arm>([...arms.map((a) => [a.id, a] as const), ["out", OUT]]);
   const capitalUsd = opts.policy.maxCapitalUsd;
-  const moveCost = (from: Arm, to: Arm) => moveCostPer1k(from, to, (id) => POOLS[id].feePips, opts.costs.gasPerMoveUsd, capitalUsd);
+  const pools = opts.pools ?? POOLS;
+  const asset = opts.asset;
+  const moveCost = (from: Arm, to: Arm) => moveCostPer1k(from, to, (id) => pools[id].feePips, opts.costs.gasPerMoveUsd, capitalUsd);
   const state: AgentState = {
     current: opts.initial?.current ?? "out",
     lastMoveAt: opts.initial?.lastMoveAt ?? null,
@@ -167,7 +171,7 @@ export function runAgent(
     let d: Decision | null = null;
     let movedCost = 0;
     if (live) {
-      d = decide(state, opts.policy, { now: h.t, lastHourMovePct: h.movePct, arms, moveCost }, tuning);
+      d = decide(state, opts.policy, { now: h.t, lastHourMovePct: h.movePct, arms, moveCost, asset }, tuning);
       if (d.to !== state.current) {
         movedCost = moveCost(armById.get(state.current) ?? OUT, armById.get(d.to) ?? OUT);
         state.current = d.to;
@@ -192,7 +196,7 @@ export function runAgent(
   const cut = until !== Infinity;
   const nextT = cut ? until : scored.next.t;
   const movePct = cut ? scored.hours.find((h) => h.t === until)?.movePct ?? 0 : scored.next.movePct;
-  const next = decide(state, opts.policy, { now: nextT, lastHourMovePct: movePct, arms, moveCost }, tuning);
+  const next = decide(state, opts.policy, { now: nextT, lastHourMovePct: movePct, arms, moveCost, asset }, tuning);
   return { rows, state, next };
 }
 

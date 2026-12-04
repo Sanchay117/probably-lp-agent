@@ -8,6 +8,7 @@
 //   evolve    agent: prune the weakest, spawn a variant of the strongest (skipped while the last generation
 //             is under 5 hours old, unless --force)
 //   records   agent: write every agent's track record
+//   endpoints after deploying (SITE_URL set): point every name's agent-endpoint[web] and [mcp] at the site
 //   show      the fleet as ENS has it
 import { existsSync, readFileSync } from "node:fs";
 import { Wallet, id, type ContractTransactionResponse } from "ethers";
@@ -22,6 +23,9 @@ const force = process.argv.includes("--force");
 const WEEK = 7 * 86400;
 const MIN_GAP_H = 5;
 const SITE = process.env.SITE_URL || "https://github.com/Sanchay117/probably-lp-agent";
+// ENSIP-26 agent-endpoint[mcp]: where other agents can query this one (app/api/mcp). Only a deployed site has one.
+const MCP = process.env.SITE_URL ? `${process.env.SITE_URL.replace(/\/+$/, "")}/api/mcp` : null;
+const endpoints = (): Record<string, string> => ({ "agent-endpoint[web]": `${SITE}#fleet`, ...(MCP ? { "agent-endpoint[mcp]": MCP } : {}) });
 const STATE = process.env.ENS_STATE || "generated/ens.json";
 type State = { parent: string; owner: string; agent?: string; registry: string; resolver: string };
 const state = existsSync(STATE) ? (JSON.parse(readFileSync(STATE, "utf8")) as State) : null;
@@ -98,6 +102,18 @@ if (cmd === "score") {
   console.log(`${state.parent}, generation ${gen}`);
   for (const a of fleet) console.log(`  ${a.label}.${state.parent}  gen ${a.generation}${a.parent ? ` from ${a.parent}` : ""}  ${a.policy.rule}`);
   for (const h of history) console.log(`  ${JSON.stringify(h)}`);
+} else if (cmd === "endpoints") {
+  // After the site is deployed: point the parent and every agent at it (SITE_URL must be set). The owner also
+  // sets the parent's url, a key the agent can't write.
+  if (!state) throw new Error("run scripts/ens-setup.ts first");
+  if (!MCP) throw new Error("set SITE_URL to the deployed site first");
+  const signer = ownerWallet ?? (await agentSigner());
+  const { fleet } = await readFleet(state);
+  const calls = [
+    ...setTexts(state.parent, { ...endpoints(), ...(signer === ownerWallet ? { url: SITE } : {}) }),
+    ...fleet.flatMap((a) => setTexts(`${a.label}.${state.parent}`, endpoints())),
+  ];
+  await send(`endpoints ${SITE}#fleet and ${MCP} (by ${who(signer)})`, contract(state.resolver, resolverAbi, signer).multicall(calls));
 } else if (cmd === "seed" || cmd === "evolve" || cmd === "records") {
   if (!state) throw new Error("run scripts/ens-setup.ts first");
   const { scored, end } = await liveScored("data/live", () => {});
@@ -114,13 +130,13 @@ if (cmd === "score") {
     for (const a of fleet) {
       // Where the anchor acts and logs, attested by the owner (the agent can't change these two keys).
       const extra: Record<string, string> = a.label === ANCHOR ? { "probably.hedera-account": AGENT_ACCOUNT, "probably.hcs-topic": process.env.HCS_TOPIC_ID || DEFAULT_TOPIC } : {};
-      calls.push(...setTexts(`${a.label}.${state.parent}`, agentRecords(a, SITE, extra)));
+      calls.push(...setTexts(`${a.label}.${state.parent}`, agentRecords(a, SITE, { ...extra, ...endpoints() })));
     }
     const history: Generation[] = [{ g: 1, at: now, seeded: fleet.map((a) => a.label) }];
     calls.push(...setTexts(state.parent, {
       description: "Probably: a fleet of LP agents for SaucerSwap V2 on Hedera. Each subname is one agent with its own rule; every 6 hours the weakest is pruned and the strongest spawns a variant.",
       url: SITE,
-      "agent-endpoint[web]": `${SITE}#fleet`,
+      ...endpoints(),
       "probably.fleet": fleet.map((a) => a.label).join(","),
       "probably.generation": "1",
       "probably.history": JSON.stringify(history),
@@ -172,8 +188,8 @@ if (cmd === "score") {
         const calls = [
           // Unregistering alone isn't enough: a name with no resolver falls back to the parent's (the same
           // resolver), which still holds its records. Clearing them makes a pruned agent stop resolving.
-          ...setTexts(`${worst.a.label}.${state.parent}`, { description: "", "agent-context": "", "agent-endpoint[web]": "", "probably.record": "" }),
-          ...setTexts(`${child.a.label}.${state.parent}`, agentRecords(child.a, SITE)),
+          ...setTexts(`${worst.a.label}.${state.parent}`, { description: "", "agent-context": "", "agent-endpoint[web]": "", ...(MCP ? { "agent-endpoint[mcp]": "" } : {}), "probably.record": "" }),
+          ...setTexts(`${child.a.label}.${state.parent}`, agentRecords(child.a, SITE, endpoints())),
           ...setTexts(state.parent, {
             "probably.fleet": fleet.map((a) => a.label).join(","),
             "probably.generation": String(gen),

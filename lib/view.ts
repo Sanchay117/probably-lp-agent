@@ -47,6 +47,7 @@ export function facts() {
     sweep: file.sweep,
     best: { id: "2:w1", total: file.totals["2:w1"].edge },
     usdcRange: { best: Math.max(...usdc), worst: Math.min(...usdc) },
+    usdcMaxFees: Math.max(...file.arms.filter((a) => a.poolId === 9).map((a) => file.totals[a.id].fees)),
     hold: file.worth.hold[file.worth.hold.length - 1],
     setAndForget: { w1: lastW("w1"), w20: lastW("w20") },
     swaps: file.pools.reduce((a, p) => a + p.swaps, 0),
