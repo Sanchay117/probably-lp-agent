@@ -1,0 +1,16 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Probably",
+  "description": "An LP agent for SaucerSwap V2 on Hedera. Every hour it scores 15 pools and ranges on every real mainnet swap, holds the place it is surest of on SaucerSwap V2 testnet, and writes each decision, with its odds, checks, reason and transactions, to Hedera topic 0.0.11729848 while the hour is still running.",
+  "image": "https://raw.githubusercontent.com/Sanchay117/probably-lp-agent/main/app/opengraph-image.png",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://github.com/Sanchay117/probably-lp-agent"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "registrations": [],
+  "supportedTrust": []
+}

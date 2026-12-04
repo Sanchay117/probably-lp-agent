@@ -193,7 +193,7 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
                       <Placed x={m.x} recentre={recentred(m, older)} prev={older?.x?.pos} />
                       {m.x.tx.map((t) => {
                         const [kind, id] = txKind(t);
-                        return <a key={id} href={hashscanTx(id)} target="_blank" rel="noreferrer">{kind ? `${kind} tx` : "transaction"}</a>;
+                        return <a key={id} className="x-tx" href={hashscanTx(id)} target="_blank" rel="noreferrer">{kind ? `${kind} tx` : "transaction"}</a>;
                       })}
                       {m.x.fee > 0 && <span>{m.x.fee.toFixed(2)} HBAR in fees</span>}
                     </p>

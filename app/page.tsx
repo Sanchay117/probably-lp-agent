@@ -5,11 +5,14 @@ import Uniswap from "./ui/Uniswap";
 import ReplayChart from "./ui/ReplayChart";
 import { Now, SureBars, DecisionLog } from "./ui/Live";
 import examplesJson from "@/generated/examples.json";
+import identityJson from "@/generated/identity.json";
 import type { RuleResult } from "@/lib/try-rule";
 import { file, chartData, facts, breakdown, replayNow, replayLog, fmtUsd } from "@/lib/view";
-import { AGENT_ACCOUNT, DEFAULT_TOPIC, hashscanAccount, hashscanTopic } from "@/lib/hcs";
+import { AGENT_ACCOUNT, DEFAULT_TOPIC, hashscanAccount, hashscanTopic, hashscanTx } from "@/lib/hcs";
 
 const examples = examplesJson as unknown as Record<string, RuleResult>;
+// Its ERC-8004 entry on Hedera testnet, once scripts/identity.ts has registered it (agentId null until then).
+const identity = identityJson as { agentId: number | null; registry?: string; txs?: string[] };
 const REPO = process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/Sanchay117/probably-lp-agent";
 
 export default function Page() {
@@ -189,6 +192,16 @@ export default function Page() {
               <li><strong>Puts your rule first.</strong> Pool limits, range limits and the price-move brake override anything it believes.</li>
               <li><strong>Acts on testnet, every hour.</strong> Its own account, <a href={hashscanAccount(AGENT_ACCOUNT)} target="_blank" rel="noreferrer">{AGENT_ACCOUNT}</a>, holds the chosen pool and range on SaucerSwap V2 testnet, and each move closes and mints real V2 positions.</li>
               <li><strong>Logs before it knows.</strong> Each decision reaches Hedera while its hour is still running, so the record can&apos;t be picked afterwards.</li>
+              {identity.agentId !== null && identity.registry && (
+                <li>
+                  <strong>Has an on-chain identity.</strong> It is{" "}
+                  <a href={identity.txs?.[0] ? hashscanTx(identity.txs[0]) : `https://hashscan.io/testnet/contract/${identity.registry}`} target="_blank" rel="noreferrer">
+                    agent #{identity.agentId}
+                  </a>{" "}
+                  in the ERC-8004 identity registry on Hedera testnet, owned by its own account, with its{" "}
+                  <a href="/agent-registration.json">registration file</a> and its decision log in its records.
+                </li>
+              )}
               <li><strong>Pays measured fees.</strong> Each move in the replay pays the pool fee on the tokens swapped plus ${file.costs.gasPerMoveUsd.toFixed(2)} in network fees, measured on testnet: close, unwrap, swap and open, with SaucerSwap&apos;s $0.05 mint fee.</li>
             </ul>
           </div>

@@ -156,6 +156,8 @@ To run your own agent on testnet: `npx tsx scripts/new-key.ts` writes a fresh EC
 npx tsx --env-file-if-exists=.env scripts/create-topic.ts       # your own decision log; put HCS_TOPIC_ID in .env
 npx tsx --env-file-if-exists=.env scripts/testnet.ts status     # balances, positions, testnet prices
 npx tsx --env-file-if-exists=.env scripts/live.ts               # decide, trade on testnet, log to HCS
+npx tsx --env-file-if-exists=.env scripts/identity.ts           # dry run of its ERC-8004 identity on Hedera testnet
+npx tsx --env-file-if-exists=.env scripts/identity.ts register  # register it in the Identity Registry (0x8004A818…BD9e)
 ```
 
 The fleet on ENS (Sepolia). The owner's key runs the first two once; after that the agent's own key, `HEDERA_PRIVATE_KEY` reused on Sepolia, runs the fleet:
