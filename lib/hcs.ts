@@ -68,8 +68,8 @@ export const hashscanNft = (serial: number) => `https://hashscan.io/testnet/toke
 export const txKind = (t: [string, string] | string): [string, string] => (Array.isArray(t) ? t : ["", t]);
 export const hashscanTopic = (topicId: string) => `https://hashscan.io/testnet/topic/${topicId}`;
 // HashScan has no page per topic message (/topic/<id>/message/<n> is a 404). It shows a message as the
-// transaction that submitted it, found by its consensus timestamp.
-export const hashscanMessage = (consensusTimestamp: string) => `https://hashscan.io/testnet/transaction/${consensusTimestamp}`;
+// transaction that submitted it, found by its consensus timestamp; its Message tab shows the decision itself.
+export const hashscanMessage = (consensusTimestamp: string) => `https://hashscan.io/testnet/transaction/${consensusTimestamp}/message`;
 
 /** A decision as the topic stored it: its sequence number, and its consensus time (seconds, and in full). */
 export type LoggedMessage = LogMessage & { seq: number; consensusAt: number; ts: string };
