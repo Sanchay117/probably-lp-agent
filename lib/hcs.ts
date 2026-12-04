@@ -12,7 +12,8 @@ export type LogMessage = {
   at: string; // arm held this hour
   sure: number; // probability that `at` is the best place now (0..1)
   edge: number; // believed hourly edge of `at`, $ per $1,000 versus holding
-  top: [string, number, number][]; // most likely best places: id, probability, believed $/h per $1,000
+  // most likely best places: id, probability, believed $/h per $1,000, and how unsure that is (from Dec 5)
+  top: [string, number, number, number?][];
   last: number | null; // what the agent's position earned in the hour that just ended, $ per $1,000
   checks: string; // six checks as pass flags, e.g. "110111" (evidence, confident, pays, cooldown, daily, calm)
   hbar: number; // $ per HBAR at the top of the hour
@@ -40,7 +41,7 @@ export function toLogMessage(d: Decision, opts: { hbarUsd: number; lastEdge: num
   const top = Object.entries(d.pBest)
     .sort((a, b) => shown(b[1]) - shown(a[1]) || edgeOf(b[0]) - edgeOf(a[0]))
     .slice(0, 4)
-    .map(([id, p]) => [id, r3(p), r3(edgeOf(id))] as [string, number, number]);
+    .map(([id, p]) => [id, r3(p), r3(edgeOf(id)), r3(id === "out" ? 0 : d.se?.[id] ?? 0)] as [string, number, number, number]);
   return {
     v: 1,
     t: d.at,

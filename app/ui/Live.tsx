@@ -18,7 +18,7 @@ async function poll() {
   }
   subs.forEach((f) => f());
 }
-function useLive(): LiveState {
+export function useLive(): LiveState {
   useEffect(() => {
     if (started) return;
     started = true;
@@ -29,8 +29,8 @@ function useLive(): LiveState {
   return useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => state, () => state);
 }
 
-const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
-const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x) >= 0.01 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(3)}`;
+export const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
+export const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x) >= 0.01 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(3)}`;
 const hour = (t: number) =>
   new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC";
 const ACTION: Record<string, string> = { stay: "Stayed", move: "Moved", sit_out: "Sat out" };
@@ -57,21 +57,26 @@ export function Now({ initial, labels }: { initial: LogMessage; labels: Record<s
         <span className="q">Where should $1,000 of liquidity sit this hour?</span>
         <span className="accent">Probably {name}.</span>
       </h1>
+      {/* Two rows: how sure and how much, then where it's recorded and held. */}
       <p className="sure">
-        <span>{pct(m.sure)} sure it&apos;s the best place</span>
-        {m.at !== "out" && <span>about {money(m.edge)} an hour over holding</span>}
-        <span>
-          {latest && live.topicId ? (
-            <a href={hashscanMessage(latest.ts)} target="_blank" rel="noreferrer">decided for {hour(m.t)}, logged on Hedera</a>
-          ) : (
-            <>replay, decided for {hour(m.t)}</>
+        <span className="sure-row">
+          <span>{pct(m.sure)} sure it&apos;s the best place</span>
+          {m.at !== "out" && <span>about {money(m.edge)} an hour over holding</span>}
+        </span>
+        <span className="sure-row">
+          <span>
+            {latest && live.topicId ? (
+              <a href={hashscanMessage(latest.ts)} target="_blank" rel="noreferrer">decided for {hour(m.t)}, logged on Hedera</a>
+            ) : (
+              <>replay, decided for {hour(m.t)}</>
+            )}
+          </span>
+          {latest?.x?.pos && !latest.x.err && (
+            <span>
+              <a href={hashscanNft(latest.x.pos)} target="_blank" rel="noreferrer">held on SaucerSwap testnet as position #{latest.x.pos}</a>
+            </span>
           )}
         </span>
-        {latest?.x?.pos && !latest.x.err && (
-          <span>
-            <a href={hashscanNft(latest.x.pos)} target="_blank" rel="noreferrer">held on SaucerSwap testnet as position #{latest.x.pos}</a>
-          </span>
-        )}
       </p>
     </>
   );

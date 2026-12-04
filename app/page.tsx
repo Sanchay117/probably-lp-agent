@@ -1,4 +1,4 @@
-import Blob from "./ui/Blob";
+import Range from "./ui/Range";
 import RuleBox from "./ui/RuleBox";
 import Fleet from "./ui/Fleet";
 import Uniswap from "./ui/Uniswap";
@@ -53,8 +53,10 @@ export default function Page() {
           it&apos;s sure. You set the rule.
         </p>
         <div className="stage rise" style={{ ["--d" as string]: 3 }}>
-          <Blob />
           <RuleBox examples={examples} base={base} />
+        </div>
+        <div className="rise" style={{ ["--d" as string]: 4 }}>
+          <Range initial={now} labels={labels} />
         </div>
       </section>
 

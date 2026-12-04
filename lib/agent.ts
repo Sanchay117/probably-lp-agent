@@ -1,7 +1,7 @@
 // The decision: where your liquidity sits this hour (which pool, how wide, or out). Beliefs pick a
 // candidate; six checks decide whether moving is worth it; your rule can always force it to sit out.
 import { OUT, type Arm } from "./lp";
-import { mean, probBest, type Belief } from "./beliefs";
+import { mean, probBest, stderr, type Belief } from "./beliefs";
 
 export type Policy = {
   rule: string; // the user's own words, quoted back in every decision
@@ -54,6 +54,7 @@ export type Decision = {
   action: "stay" | "move" | "sit_out";
   pBest: Record<string, number>;
   edge: Record<string, number>; // believed hourly edge, $ per $1,000
+  se: Record<string, number>; // how unsure each believed edge is (its standard error), $ per $1,000
   checks: Check[];
   reason: string;
 };
@@ -101,10 +102,14 @@ export function decide(
   const beliefs = Object.fromEntries(Object.entries(state.beliefs).filter(([id]) => allowed.has(id)));
   const pBest = probBest(beliefs, { out: 0 }, 4000, ctx.seed ?? Math.floor(ctx.now / 3600));
   const edge: Record<string, number> = { out: 0 };
-  for (const [id, b] of Object.entries(state.beliefs)) edge[id] = mean(b);
+  const se: Record<string, number> = { out: 0 };
+  for (const [id, b] of Object.entries(state.beliefs)) {
+    edge[id] = mean(b);
+    se[id] = stderr(b);
+  }
 
   const from = state.current;
-  const base = { at: ctx.now, from, pBest, edge };
+  const base = { at: ctx.now, from, pBest, edge, se };
   const rule = `Your rule: "${policy.rule}"`;
 
   // The user's brake comes first and needs no other check: sitting out is always allowed.
