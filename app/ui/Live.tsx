@@ -55,7 +55,7 @@ export function Now({ initial, labels }: { initial: LogMessage; labels: Record<s
   return (
     <>
       <h1 className="h1">
-        Where should $1,000 of liquidity sit this hour?
+        <span className="q">Where should $1,000 of liquidity sit this hour?</span>
         <span className="accent">Probably {name}.</span>
       </h1>
       <p className="sure">
