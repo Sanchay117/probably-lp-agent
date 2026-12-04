@@ -136,10 +136,10 @@ export default function Page() {
           <p className="eyebrow">The fleet, on ENS</p>
           <h2>Six rules compete. The weakest goes.</h2>
           <p className="section-lead">
-            Each agent is the same learner under a different rule, scored on the last week of live swaps. Each one is a subname of probably.eth in
-            its own ENSv2 registry: its rule is its agent-context record, and its track record is written by the hourly agent&apos;s key, which ENS
-            lets set that one record and nothing else. Each generation the weakest is pruned from ENS and the strongest spawns a variant with one
-            setting changed.
+            Each agent is the same learner under a different rule, scored on the last week of live swaps. Each one is a subname of probably.eth,
+            and its rule and track record are its ENS records. Every 6 hours the agent prunes the weakest from ENS and registers a variant of the
+            strongest with one setting changed. It does this with its own key, under rights the name&apos;s owner gave it in ENS: it can add and
+            remove agents and write their records, but it can&apos;t transfer the name, change where it resolves or touch its addresses.
           </p>
           <Fleet labels={labels} />
         </div>

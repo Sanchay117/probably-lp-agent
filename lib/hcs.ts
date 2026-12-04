@@ -71,10 +71,16 @@ export const hashscanMessage = (topicId: string, seq: number) => `https://hashsc
 
 export type LoggedMessage = LogMessage & { seq: number; consensusAt: number };
 
-// Reads the newest messages from the public mirror node (no key needed).
-export async function readLog(topicId: string, limit = 48, mirror = MIRROR_TESTNET): Promise<LoggedMessage[]> {
-  const res = await fetch(`${mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=${limit}`, { headers: { accept: "application/json" } });
-  if (!res.ok) throw new Error(`mirror node ${res.status}`);
+// Reads the newest messages from the public mirror node (no key needed). The mirror node sometimes answers
+// 502 for a few seconds (it did at 15:12 UTC on Dec 4), so a failed read is retried with a short backoff.
+export async function readLog(topicId: string, limit = 48, mirror = MIRROR_TESTNET, tries = 4): Promise<LoggedMessage[]> {
+  let res: Response | null = null;
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, [1000, 3000, 8000][i - 1] ?? 8000));
+    res = await fetch(`${mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=${limit}`, { headers: { accept: "application/json" } }).catch(() => null);
+    if (res?.ok) break;
+  }
+  if (!res?.ok) throw new Error(`mirror node ${res?.status ?? "unreachable"}`);
   const body = (await res.json()) as { messages: { message: string; sequence_number: number; consensus_timestamp: string }[] };
   const out: LoggedMessage[] = [];
   for (const m of body.messages ?? []) {

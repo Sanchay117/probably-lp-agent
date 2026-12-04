@@ -16,6 +16,14 @@ export const ENS_SEPOLIA = {
 };
 // Enhanced Access Control: one nybble per role, admin roles in the top 128 bits; this grants every role.
 export const ALL_ROLES = BigInt("0x" + "1".repeat(64));
+// Registry roles (tested on a fork of Sepolia: without ROLE_REGISTRAR the agent's register reverts, with it
+// it goes through, and it still can't change a name's subregistry).
+export const ROLE_REGISTRAR = 1n << 0n;
+export const ROLE_UNREGISTER = 1n << 12n;
+export const ROLE_SET_RESOLVER = 1n << 24n;
+// What the owner lets the agent's own key do (scripts/ens-setup.ts): register and prune subnames in the fleet
+// registry, and set these record keys. Not the parent name itself, its resolver, its addresses or `url`.
+export const AGENT_KEYS = ["agent-context", "agent-endpoint[web]", "description", "probably.record", "probably.fleet", "probably.generation", "probably.history"];
 export const ZERO = "0x0000000000000000000000000000000000000000";
 export const ZERO32 = "0x" + "0".repeat(64);
 
@@ -38,6 +46,8 @@ export const registryAbi = new Interface([
   "function initialize((address account, uint256 roleBitmap)[] grants)",
   "function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256 tokenId)",
   "function unregister(uint256 anyId)",
+  "function grantRootRoles(uint256 roleBitmap, address account) returns (bool)",
+  "function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)",
   "event LabelRegistered(uint256 indexed tokenId, bytes32 indexed labelHash, string label, address owner, uint64 expiry, address indexed sender)",
   "event LabelUnregistered(uint256 indexed tokenId, address indexed sender)",
 ]);

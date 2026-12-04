@@ -25,8 +25,13 @@ export async function GET() {
     const agents = await Promise.all(
       labels.map(async (label) => {
         const name = `${label}.${PARENT}`;
-        const [context, record] = await Promise.all([text(name, "agent-context"), text(name, "probably.record")]);
-        return { name, label, context: json(context), record: json(record) };
+        const [context, record, hedera, hcs] = await Promise.all([
+          text(name, "agent-context"),
+          text(name, "probably.record"),
+          text(name, "probably.hedera-account"), // where it trades on Hedera testnet (only the anchor has one)
+          text(name, "probably.hcs-topic"), // where it logs every decision
+        ]);
+        return { name, label, context: json(context), record: json(record), hedera: hedera || null, hcs: hcs || null };
       }),
     );
     return Response.json(

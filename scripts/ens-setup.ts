@@ -4,13 +4,13 @@
 // Addresses it creates go to generated/ens.json for the scripts; the site finds them through ENS itself.
 // Usage: npx tsx --env-file-if-exists=.env scripts/ens-setup.ts [label, default "probably"]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Wallet, formatEther, hexlify, randomBytes, type ContractTransactionResponse } from "ethers";
-import { ALL_ROLES, ENS_SEPOLIA, ZERO32, contract, erc20Abi, factoryAbi, provider, proxyFrom, registrarAbi, registryAbi, registrySalt, resolverAbi, resolverSalt, setTextSetter } from "../lib/ens";
+import { Wallet, formatEther, hexlify, parseEther, randomBytes, type ContractTransactionResponse } from "ethers";
+import { AGENT_KEYS, ALL_ROLES, ENS_SEPOLIA, ROLE_REGISTRAR, ROLE_UNREGISTER, ZERO32, contract, erc20Abi, factoryAbi, provider, proxyFrom, registrarAbi, registryAbi, registrySalt, resolverAbi, resolverSalt, setTextSetter } from "../lib/ens";
 
 const label = process.argv[2] ?? "probably";
 const parent = `${label}.eth`;
-const STATE = "generated/ens.json";
-type State = { parent: string; resolver?: string; registry?: string; fromBlock?: number; secret?: string; committedAt?: number; registered?: boolean; delegated?: string };
+const STATE = process.env.ENS_STATE || "generated/ens.json"; // another file for a rehearsal on a local fork
+type State = { parent: string; owner?: string; agent?: string; resolver?: string; registry?: string; fromBlock?: number; secret?: string; committedAt?: number; registered?: boolean; delegated?: string };
 const state: State = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { parent };
 if (state.parent !== parent) throw new Error(`${STATE} is for ${state.parent}, not ${parent}`);
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2) + "\n");
@@ -75,12 +75,27 @@ if (!state.registered) {
   save();
 }
 
-// 4. Enhanced Access Control: the hourly agent's key may set `probably.record` and nothing else.
+// 4. Enhanced Access Control: the agent's own key runs the fleet. It may register and prune subnames in the
+// fleet registry and set the fleet's record keys, and nothing else: it can't transfer or re-point the parent
+// name, change a resolver or an address, or set `url`. The owner key stays off every server.
 const agent = process.env.HEDERA_EVM_ADDRESS;
-if (agent && state.delegated !== agent) {
+const want = `${agent}:${AGENT_KEYS.join(",")}`;
+if (agent && state.delegated !== want) {
+  const registry = contract(state.registry!, registryAbi, owner);
   const resolver = contract(state.resolver!, resolverAbi, owner);
-  await send(`let ${agent} set probably.record only`, resolver.grantSetterRoles(setTextSetter("probably.record"), agent));
-  state.delegated = agent;
+  await send(`let ${agent} register and prune agents`, registry.grantRootRoles(ROLE_REGISTRAR | ROLE_UNREGISTER, agent));
+  const grants = AGENT_KEYS.map((key) => resolverAbi.encodeFunctionData("grantSetterRoles", [setTextSetter(key), agent]));
+  await send(`let ${agent} set ${AGENT_KEYS.join(", ")}`, resolver.multicall(grants));
+  state.delegated = want;
+  state.agent = agent;
   save();
 }
+// 5. A little Sepolia ETH so the agent's key can pay for its own ENS writes (a generation is about 1.4M gas).
+if (agent && (await rpc.getBalance(agent)) < parseEther("0.001")) {
+  const sent = await owner.sendTransaction({ to: agent, value: parseEther("0.005") });
+  await sent.wait();
+  console.log(`gave the agent's key 0.005 Sepolia ETH for gas: https://sepolia.etherscan.io/tx/${sent.hash}`);
+}
+state.owner = owner.address;
+save();
 console.log(`done: ${parent}, state in ${STATE}`);

@@ -43,38 +43,57 @@ const WIDTHS = [0.01, 0.025, 0.05, 0.1, 0.2];
 const BRAKES: (number | null)[] = [null, 1, 1.5, 2, 3, 5];
 const MOVES = [1, 2, 4, 8];
 
-// One child of `p`, with exactly one setting changed. Returns the policy and a short tag for its name.
-export function mutate(p: Policy, seed: number): { policy: Policy; tag: string } {
+// One child of `p`, with exactly one setting changed. Returns the policy, a short tag for its name and the
+// change in words.
+export function mutate(p: Policy, seed: number): { policy: Policy; tag: string; change: string } {
   const r = rng(seed);
   const pick = <T,>(xs: T[], not: T) => {
     const options = xs.filter((x) => x !== not);
     return options[Math.floor(r() * options.length)];
   };
+  const pct = (x: number) => `±${+(x * 100).toFixed(1)}%`;
   const kind = ["brake", "moves", "narrow", "wide", "pools"][Math.floor(r() * 5)];
   const c: Policy = { ...p, allowedPools: [...p.allowedPools] };
   let tag = kind;
+  let change = "";
   if (kind === "brake") {
     c.sitOutIfHourMovePct = pick(BRAKES, p.sitOutIfHourMovePct);
     tag = c.sitOutIfHourMovePct === null ? "nobrake" : `brake${String(c.sitOutIfHourMovePct).replace(".", "")}`;
+    const was = p.sitOutIfHourMovePct === null ? "never" : `above ${p.sitOutIfHourMovePct}%`;
+    change = c.sitOutIfHourMovePct === null ? `never sits out for price (was ${was})` : `sits out when HBAR moves more than ${c.sitOutIfHourMovePct}% in an hour (was ${was})`;
   } else if (kind === "moves") {
     c.maxMovesPerDay = pick(MOVES, p.maxMovesPerDay);
     tag = `moves${c.maxMovesPerDay}`;
+    change = `at most ${c.maxMovesPerDay} moves a day (was ${p.maxMovesPerDay})`;
   } else if (kind === "narrow") {
     c.minHalfWidth = pick(WIDTHS.filter((w) => w <= p.maxHalfWidth), p.minHalfWidth) ?? p.minHalfWidth;
     tag = `min${String(c.minHalfWidth * 100).replace(".", "")}`;
+    change = `ranges from ${pct(c.minHalfWidth)} (was ${pct(p.minHalfWidth)})`;
   } else if (kind === "wide") {
     c.maxHalfWidth = pick(WIDTHS.filter((w) => w >= p.minHalfWidth), p.maxHalfWidth) ?? p.maxHalfWidth;
     tag = `max${String(c.maxHalfWidth * 100).replace(".", "")}`;
+    change = `ranges up to ${pct(c.maxHalfWidth)} (was ${pct(p.maxHalfWidth)})`;
   } else {
     const all = [9, 2, 3];
     const flip = all[Math.floor(r() * 3)];
     c.allowedPools = p.allowedPools.includes(flip) ? p.allowedPools.filter((x) => x !== flip) : [...p.allowedPools, flip];
     if (c.allowedPools.length === 0) c.allowedPools = [flip];
     tag = `${p.allowedPools.includes(flip) ? "no" : "plus"}${POOLS[flip].name.split("/")[0].toLowerCase()}`;
+    change = `${p.allowedPools.includes(flip) ? "drops" : "adds"} ${POOLS[flip].name}`;
   }
   c.rule = describe(c);
-  return { policy: c, tag };
+  return { policy: c, tag, change };
 }
+
+// One entry of the parent's `probably.history` record, newest first.
+export type Generation = {
+  g: number;
+  at: string; // ISO time, minutes
+  seeded?: string[];
+  pruned?: { label: string; edge: number };
+  best?: { label: string; edge: number };
+  child?: { label: string; edge: number; change: string };
+};
 
 // Text records for one agent (ENSIP-26 keys plus our own `probably.*` keys).
 export function agentRecords(a: Agent, site: string, extra: Record<string, string> = {}): Record<string, string> {

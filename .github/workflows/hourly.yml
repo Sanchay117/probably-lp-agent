@@ -34,6 +34,16 @@ jobs:
           HEDERA_PRIVATE_KEY: ${{ secrets.HEDERA_PRIVATE_KEY }}
           HCS_TOPIC_ID: ${{ vars.HCS_TOPIC_ID }}
           TESTNET_POSITION_HBAR: ${{ vars.TESTNET_POSITION_HBAR }}
+      # The ENS fleet, run by the same key under the rights the name's owner delegated to it: track records
+      # every hour, and every 6 hours a new generation (prune the weakest agent, spawn a variant of the best).
+      - name: Fleet on ENS
+        if: ${{ hashFiles('generated/ens.json') != '' }}
+        continue-on-error: true
+        run: |
+          if [ -z "$HEDERA_PRIVATE_KEY" ]; then echo "no key, skipping"; exit 0; fi
+          if [ $(( 10#$(date -u +%H) % 6 )) -eq 0 ]; then npx tsx scripts/fleet.ts evolve; else npx tsx scripts/fleet.ts records; fi
+        env:
+          HEDERA_PRIVATE_KEY: ${{ secrets.HEDERA_PRIVATE_KEY }}
       - uses: actions/cache/save@v4
         if: always()
         with:
