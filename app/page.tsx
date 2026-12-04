@@ -7,7 +7,7 @@ import type { RuleResult } from "@/lib/try-rule";
 import { file, chartData, facts, breakdown, replayNow, replayLog, fmtUsd } from "@/lib/view";
 
 const examples = examplesJson as unknown as Record<string, RuleResult>;
-const REPO = process.env.NEXT_PUBLIC_REPO_URL || "";
+const REPO = process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/Sanchay117/probably-lp-agent";
 
 export default function Page() {
   const f = facts();

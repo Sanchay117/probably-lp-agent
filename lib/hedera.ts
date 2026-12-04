@@ -8,18 +8,28 @@ function parseKey(raw: string): PrivateKey {
   return k.startsWith("30") && k.length > 64 ? PrivateKey.fromStringDer(k) : PrivateKey.fromStringECDSA(k);
 }
 
-export function operator(): { client: Client; key: PrivateKey; accountId: string } {
-  const accountId = process.env.HEDERA_ACCOUNT_ID;
+const MIRROR = "https://testnet.mirrornode.hedera.com";
+
+// The account behind the key: HEDERA_ACCOUNT_ID if set, otherwise looked up on the mirror node from the
+// key's EVM address (funding a new address from the faucet creates an account for it).
+export async function operator(): Promise<{ client: Client; key: PrivateKey; accountId: string }> {
   const raw = process.env.HEDERA_PRIVATE_KEY;
-  if (!accountId || !raw) throw new Error("Set HEDERA_ACCOUNT_ID and HEDERA_PRIVATE_KEY (a Hedera testnet account).");
+  if (!raw) throw new Error("Set HEDERA_PRIVATE_KEY (a Hedera testnet ECDSA key).");
   const key = parseKey(raw);
+  let accountId = process.env.HEDERA_ACCOUNT_ID;
+  if (!accountId) {
+    const evm = `0x${key.publicKey.toEvmAddress()}`;
+    const res = await fetch(`${MIRROR}/api/v1/accounts/${evm}`, { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`no testnet account for ${evm} yet: fund it from the faucet first`);
+    accountId = ((await res.json()) as { account: string }).account;
+  }
   const client = Client.forTestnet().setOperator(AccountId.fromString(accountId), key);
   return { client, key, accountId };
 }
 
 // A topic only this account can write to, with no admin key: nobody can delete it or change who writes.
 export async function createTopic(memo: string): Promise<string> {
-  const { client, key } = operator();
+  const { client, key } = await operator();
   try {
     const tx = await new TopicCreateTransaction().setTopicMemo(memo).setSubmitKey(key.publicKey).execute(client);
     const receipt = await tx.getReceipt(client);
@@ -31,7 +41,7 @@ export async function createTopic(memo: string): Promise<string> {
 }
 
 export async function submitMessage(topicId: string, message: string): Promise<{ seq: number; txId: string }> {
-  const { client } = operator();
+  const { client } = await operator();
   try {
     const tx = await new TopicMessageSubmitTransaction().setTopicId(TopicId.fromString(topicId)).setMessage(message).execute(client);
     const receipt = await tx.getReceipt(client);
