@@ -1,0 +1,110 @@
+"use client";
+// The rule box: write a rule in plain words, and the agent replays Nov 19 to Dec 4 under it.
+import { useEffect, useRef, useState } from "react";
+import type { RuleResult } from "@/lib/try-rule";
+import { EXAMPLE_RULES } from "@/lib/examples";
+
+const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x).toFixed(2)}`;
+const when = (t: number) =>
+  new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+
+function Spark({ path, base }: { path: RuleResult["path"]; base: { t: number; cum: number }[] }) {
+  const W = 320, H = 72, pad = 4;
+  const all = [...path, ...base, { t: base[0]?.t ?? 0, cum: 0 }];
+  const t0 = Math.min(...all.map((p) => p.t)), t1 = Math.max(...all.map((p) => p.t));
+  const lo = Math.min(0, ...all.map((p) => p.cum)), hi = Math.max(0, ...all.map((p) => p.cum));
+  const x = (t: number) => pad + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * pad);
+  const y = (v: number) => pad + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (H - 2 * pad);
+  const line = (pts: { t: number; cum: number }[]) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.cum).toFixed(1)}`).join("");
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Your rule's running total against the default rule's, Nov 19 to Dec 4">
+      <line x1={pad} x2={W - pad} y1={y(0)} y2={y(0)} className="spark-zero" />
+      <path d={line(base)} className="spark-base" />
+      <path d={line(path)} className="spark-you" />
+    </svg>
+  );
+}
+
+export default function RuleBox({ examples, base }: { examples: Record<string, RuleResult>; base: { t: number; cum: number }[] }) {
+  const [rule, setRule] = useState("");
+  const [set, setSet] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<RuleResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const touched = useRef(false);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => { if (!touched.current) setSet((s) => (s + 1) % EXAMPLE_RULES.length); }, 6000);
+    return () => clearInterval(id);
+  }, []);
+
+  async function run(text: string) {
+    const r = text.trim();
+    if (r.length < 3) { setErr("Write a rule first, or tap an example."); return; }
+    touched.current = true;
+    setErr(null);
+    const cached = examples[r];
+    if (cached) { setRes(cached); return; }
+    setBusy(true);
+    try {
+      const resp = await fetch("/api/rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ rule: r }) });
+      const body = await resp.json();
+      if (!resp.ok) throw new Error(body.error ?? "The replay failed.");
+      setRes(body as RuleResult);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The replay failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rulebox">
+      <form className="prompt glass" onSubmit={(e) => { e.preventDefault(); run(rule); }}>
+        <label htmlFor="rule" className="sr-only">Your rule, in plain words</label>
+        <input id="rule" value={rule} maxLength={300} placeholder="Write your rule, e.g. only HBAR/USDC, never tighter than ±5%" autoComplete="off"
+          onChange={(e) => { setRule(e.target.value); touched.current = true; }} />
+        <button className="go" disabled={busy}>{busy ? "Replaying" : "Replay 15 days"}</button>
+      </form>
+      <div className="chips" key={set}>
+        {EXAMPLE_RULES[set].map((ex, i) => (
+          <button key={ex} type="button" className="chip glass" style={{ ["--i" as string]: i }} onClick={() => { setRule(ex); run(ex); }}>{ex}</button>
+        ))}
+      </div>
+      <p className="rule-note">Replays your rule on 15 days of real mainnet swaps, Nov 19 to Dec 4. No wallet, nothing moves.</p>
+
+      {(res || err) && (
+        <div className={`result glass ${busy ? "is-busy" : ""}`} aria-live="polite">
+          {err && <p className="result-err">{err}</p>}
+          {res && (
+            <>
+              <p className="result-read">
+                <span className="tag">{res.readBy === "claude" ? "Read by Claude" : "Read without AI"}</span> {res.understood}
+              </p>
+              {res.ignored.length > 0 && <p className="result-ignored">Can't do: {res.ignored.join("; ")}</p>}
+              <div className="result-main">
+                <div>
+                  <p className="result-num">{money(res.total)}</p>
+                  <p className="result-sub">per $1,000 over holding, Nov 19 to Dec 4. The default rule made {money(res.baseline)}.</p>
+                </div>
+                <Spark path={res.path} base={base} />
+              </div>
+              <p className="result-where">
+                {res.moves} move{res.moves === 1 ? "" : "s"} · {res.hoursByPool.map((h) => `${h.name} ${h.hours} h`).join(" · ")}
+              </p>
+              <p className="result-now"><span className="k">Dec 4, under your rule</span> {res.now.reason}</p>
+              {res.log.length > 0 && (
+                <ol className="result-log">
+                  {res.log.slice(0, 3).map((l) => (
+                    <li key={l.t}><span className="k">{when(l.t)}</span> {l.reason}</li>
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

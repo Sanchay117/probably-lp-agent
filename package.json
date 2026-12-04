@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@hashgraph/hedera-agent-kit": "^4.1.0",
     "@hiero-ledger/sdk": "^2.91.0",
     "ethers": "^6.17.0",

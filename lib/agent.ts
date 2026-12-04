@@ -33,9 +33,10 @@ export type Tuning = {
   cooldownH: number; // hours between moves
 };
 
-// Best of 40 settings on Nov 7 to 19 (scripts/sweep.ts, run 2026-12-04). All 40 earned between $74 and
+// Best of 40 settings on Nov 7 to 19 (scripts/sweep.ts, run 2026-12-04). Eight tied on the default rule;
+// the tie went to the best mean over the example rules, on the same days. All 40 earned between $74 and
 // $96 per $1,000 over holding on the unseen Nov 19 to Dec 4 window.
-export const DEFAULT_TUNING: Tuning = { gamma: 0.99, minHours: 6, confidence: 0.5, horizonH: 12, cooldownH: 3 };
+export const DEFAULT_TUNING: Tuning = { gamma: 0.99, minHours: 6, confidence: 0.7, horizonH: 48, cooldownH: 3 };
 
 export type AgentState = {
   current: string; // arm id held now ("out" or "<poolId>:<widthId>")
@@ -58,8 +59,17 @@ export type Decision = {
 };
 
 const money = (x: number) => `${x < 0 ? "-" : ""}$${Math.abs(x) >= 0.01 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(3)}`;
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+// 4,000 draws can't show certainty, so the ends read "over 99%" and "under 1%".
+export const pct = (x: number) => (x >= 0.995 ? "over 99%" : x < 0.005 ? "under 1%" : `${Math.round(x * 100)}%`);
+// How each check reads when it fails, in a sentence that starts "but ...".
+const FAILED: Record<string, string> = {
+  "Enough evidence": "there isn't enough evidence yet",
+  Confident: "it isn't sure enough",
+  "Pays for itself": "the move wouldn't pay for itself",
+  Cooldown: "it moved too recently",
+  "Daily limit": "the daily move limit is used up",
+  "Calm market": "the market isn't calm",
+};
 
 export function allowedArm(arm: Arm, policy: Policy): boolean {
   if (arm.id === "out") return true;
@@ -119,7 +129,9 @@ export function decide(
   const checks: Check[] = [
     { name: "Enough evidence", pass: n >= minHours, detail: candidate === "out" ? "sitting out needs no data" : `${n} hours of swaps scored (need ${minHours})` },
     { name: "Confident", pass: pBest[candidate] >= confidence, detail: `${pct(pBest[candidate])} sure ${label(candidate)} is best (need ${pct(confidence)})` },
-    { name: "Pays for itself", pass: gainPerDay >= cost, detail: `expected gain ${money(gainPerDay)} over ${horizonH} h per $1,000 vs move cost ${money(cost)}` },
+    candidate === from
+      ? { name: "Pays for itself", pass: true, detail: "already there, no move to pay for" }
+      : { name: "Pays for itself", pass: gainPerDay >= cost, detail: `expected gain ${money(gainPerDay)} over ${horizonH} h per $1,000 vs move cost ${money(cost)}` },
     { name: "Cooldown", pass: sinceMoveH >= cooldownH, detail: sinceMoveH === Infinity ? "no recent move" : `last move ${sinceMoveH.toFixed(1)} h ago (wait ${cooldownH} h)` },
     { name: "Daily limit", pass: movesToday < policy.maxMovesPerDay, detail: `${movesToday} of ${policy.maxMovesPerDay} moves used in 24 h` },
     { name: "Calm market", pass: true, detail: brake === null ? "no limit set" : `HBAR moved ${moved}% in the last hour (limit ${brake}%)` },
@@ -142,7 +154,7 @@ export function decide(
   if (failed.length) {
     return {
       ...base, to: from, action: "stay", checks,
-      reason: `${from === "out" ? "Sitting out" : `Staying in ${label(from)}`}. ${label(candidate)} looks better (${pct(pBest[candidate])} sure), but ${failed.map((c) => lower(c.name) + ": " + c.detail).join("; ")}.`,
+      reason: `${from === "out" ? "Sitting out" : `Staying in ${label(from)}`}. ${label(candidate)} looks better (${pct(pBest[candidate])} sure), but ${failed.map((c) => `${FAILED[c.name] ?? c.name} (${c.detail})`).join("; ")}.`,
     };
   }
 

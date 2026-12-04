@@ -1,0 +1,72 @@
+// The decision log on Hedera Consensus Service: one message per hour, decided from the swaps up to the top
+// of the hour and written while that hour runs, so the track record can't be edited afterwards. Shared by
+// the agent (writes) and the site (reads).
+import type { Decision } from "./agent";
+import type { Arm } from "./lp";
+
+export type LogMessage = {
+  v: 1;
+  t: number; // the hour this decision is for (unix seconds, top of the hour)
+  do: Decision["action"];
+  from: string; // arm held last hour
+  at: string; // arm held this hour
+  sure: number; // probability that `at` is the best place now (0..1)
+  edge: number; // believed hourly edge of `at`, $ per $1,000 versus holding
+  top: [string, number, number][]; // most likely best places: id, probability, believed $/h per $1,000
+  last: number | null; // what the agent's position earned in the hour that just ended, $ per $1,000
+  checks: string; // six checks as pass flags, e.g. "110111" (evidence, confident, pays, cooldown, daily, calm)
+  hbar: number; // $ per HBAR at the top of the hour
+  why: string; // the reason, in plain words
+};
+
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+export function toLogMessage(d: Decision, opts: { hbarUsd: number; lastEdge: number | null }): LogMessage {
+  const edgeOf = (id: string) => (id === "out" ? 0 : d.edge[id] ?? 0);
+  // Sorted by the chance as shown (whole percent), then by what it earns: a few stray draws out of 4,000
+  // shouldn't put a losing range above a winning one when both read "under 1%".
+  const shown = (p: number) => Math.round(p * 100);
+  const top = Object.entries(d.pBest)
+    .sort((a, b) => shown(b[1]) - shown(a[1]) || edgeOf(b[0]) - edgeOf(a[0]))
+    .slice(0, 4)
+    .map(([id, p]) => [id, r3(p), r3(edgeOf(id))] as [string, number, number]);
+  return {
+    v: 1,
+    t: d.at,
+    do: d.action,
+    from: d.from,
+    at: d.to,
+    sure: r3(d.pBest[d.to] ?? 0),
+    edge: d.to === "out" ? 0 : r3(d.edge[d.to] ?? 0),
+    top,
+    last: opts.lastEdge === null ? null : r3(opts.lastEdge),
+    checks: d.checks.map((c) => (c.pass ? "1" : "0")).join(""),
+    hbar: Math.round(opts.hbarUsd * 1e6) / 1e6,
+    why: d.reason.length > 600 ? d.reason.slice(0, 597) + "..." : d.reason,
+  };
+}
+
+export const MIRROR_TESTNET = "https://testnet.mirrornode.hedera.com";
+export const hashscanTopic = (topicId: string) => `https://hashscan.io/testnet/topic/${topicId}`;
+export const hashscanMessage = (topicId: string, seq: number) => `https://hashscan.io/testnet/topic/${topicId}/message/${seq}`;
+
+export type LoggedMessage = LogMessage & { seq: number; consensusAt: number };
+
+// Reads the newest messages from the public mirror node (no key needed).
+export async function readLog(topicId: string, limit = 48, mirror = MIRROR_TESTNET): Promise<LoggedMessage[]> {
+  const res = await fetch(`${mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=${limit}`, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`mirror node ${res.status}`);
+  const body = (await res.json()) as { messages: { message: string; sequence_number: number; consensus_timestamp: string }[] };
+  const out: LoggedMessage[] = [];
+  for (const m of body.messages ?? []) {
+    try {
+      const parsed = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")) as LogMessage;
+      if (parsed.v === 1) out.push({ ...parsed, seq: m.sequence_number, consensusAt: Number(m.consensus_timestamp.split(".")[0]) });
+    } catch {
+      // not one of ours; skip
+    }
+  }
+  return out;
+}
+
+export const armLabel = (arms: Arm[], id: string) => (id === "out" ? "Sit out" : arms.find((a) => a.id === id)?.label ?? id);

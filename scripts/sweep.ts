@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { scoreHours, runAgent, loadSeries, sum } from "../lib/replay";
 import { DEFAULT_POLICY, type Tuning } from "../lib/agent";
 import { POOL_IDS } from "../lib/pool";
+import { EXAMPLE_RULES } from "../lib/examples";
+import { parsePlain, toPolicy } from "../lib/rule";
 
 const { series, start, end } = loadSeries((f) => readFileSync(f, "utf8"), POOL_IDS);
 const costs = { gasPerMoveUsd: 0.05 };
@@ -31,7 +33,17 @@ const results = grid.map((tuning) => {
     testHoursByArm: te.rows.reduce((m: Record<string, number>, r) => ((m[r.arm] = (m[r.arm] ?? 0) + 1), m), {}),
   };
 });
-results.sort((a, b) => b.train - a.train);
+// Settings that tie on the default rule are split by how they do on the example rules people try in the
+// rule box, still on the train window only. (The payback horizon is one: it never binds on the default rule,
+// but a short one keeps a wide-range rule out of the pool for good.)
+const top = Math.max(...results.map((r) => r.train));
+const panel = EXAMPLE_RULES.flat().map((rule) => toPolicy(parsePlain(rule), rule));
+const panelTrain = new Map<Tuning, number>();
+for (const r of results.filter((x) => x.train > top - 1e-6))
+  panelTrain.set(r.tuning, sum(panel, (policy) => sum(runAgent(scored, { policy, costs, tuning: r.tuning, evalFrom: trainFrom, until: split }).rows, (x) => x.edge)) / panel.length);
+const tie = (r: (typeof results)[number]) => panelTrain.get(r.tuning) ?? -Infinity;
+results.sort((a, b) => b.train - a.train || tie(b) - tie(a));
+for (const [t, v] of panelTrain) console.log("tied on train:", JSON.stringify(t), "mean train over example rules", f(v));
 const chosen = results[0];
 const testHours = scored.hours.filter((h) => h.t >= split);
 console.log("TEST window (Nov 19 to Dec 4): each range re-centred when the price leaves it, $ per $1,000 versus holding the same tokens");

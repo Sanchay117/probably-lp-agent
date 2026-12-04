@@ -196,12 +196,12 @@ export function runAgent(
   return { rows, state, next };
 }
 
-export function loadSeries(read: (file: string) => string, poolIds: number[]): { series: PoolSeries[]; start: number; end: number } {
+export function loadSeries(read: (file: string) => string, poolIds: number[], dir = "data"): { series: PoolSeries[]; start: number; end: number } {
   const series: PoolSeries[] = [];
   let start = 0, end = Infinity;
   for (const id of poolIds) {
     const p = POOLS[id];
-    const raw = JSON.parse(read(`data/swaps-${p.network}-${p.poolId}.json`));
+    const raw = JSON.parse(read(`${dir}/swaps-${p.network}-${p.poolId}.json`));
     start = Math.max(start, raw.start);
     end = Math.min(end, raw.end);
     series.push({ pool: p, swaps: (Object.values(raw.byDay) as Swap[][]).flat().sort((a, b) => a.t - b.t) });
