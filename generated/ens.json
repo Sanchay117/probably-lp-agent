@@ -1,0 +1,10 @@
+{
+  "parent": "probably.eth",
+  "resolver": "0xd2F3cFC348F9F8449177A7256e967cC3dB192649",
+  "fromBlock": 12273921,
+  "registry": "0x7067fbe2B3E5196047b3cA557DD773741c7d6316",
+  "registered": true,
+  "delegated": "0x97b8bfd57207d9c19ed12650b423f2bdf27c3afc:agent-context,agent-endpoint[web],agent-endpoint[mcp],description,probably.record,probably.fleet,probably.generation,probably.history",
+  "agent": "0x97b8bfd57207d9c19ed12650b423f2bdf27c3afc",
+  "owner": "0x796AF70cEDD80Dcc4599CBABc3fC5c20bA8eD41f"
+}

@@ -85,7 +85,7 @@ Six agents run side by side, each the same learner under a different rule, and e
 
 **Nothing hard-coded.** The site and the MCP endpoint start from the parent name alone and read the rest through the Universal Resolver ([`lib/fleet-read.ts`](lib/fleet-read.ts)).
 
-Status, Dec 4: the whole flow (setup, seed, hourly track records, two evolutions signed by the agent's key, endpoint records) passes on a local fork of Sepolia. The names go live on Sepolia next.
+Live on Sepolia since Dec 5, 04:56 UTC: [probably.eth](https://sepolia.app.ens.domains/probably.eth), its [fleet registry](https://sepolia.etherscan.io/address/0x7067fbe2B3E5196047b3cA557DD773741c7d6316) and [resolver](https://sepolia.etherscan.io/address/0xd2F3cFC348F9F8449177A7256e967cC3dB192649). The owner registered generation 1 (for example [twice.probably.eth](https://sepolia.app.ens.domains/twice.probably.eth)), and the agent's own key wrote the first [track records](https://sepolia.etherscan.io/tx/0xc3581456555016775eb5a99b007b8066e68c7487425c1e7ef17fbc8fdb7377e0). Before going live, the whole flow (setup, seed, hourly track records, two evolutions signed by the agent's key, endpoint records) passed on a local fork of Sepolia.
 
 ## The same agent on Uniswap v3
 
