@@ -11,7 +11,7 @@ import { syncPool } from "../lib/sync";
 import { loadSeries, runAgent, scoreHours } from "../lib/replay";
 import { DEFAULT_POLICY, DEFAULT_TUNING } from "../lib/agent";
 import { compactHour, toScored, type ReplayFile } from "../lib/data";
-import { DEFAULT_TOPIC, hashscanTx, readLog, toLogMessage, type LogMessage, type TestnetExec } from "../lib/hcs";
+import { DEFAULT_TOPIC, hashscanTx, readLog, recentreWhy, toLogMessage, type LogMessage, type TestnetExec } from "../lib/hcs";
 
 const file = replayJson as unknown as ReplayFile;
 const { start, split } = file.window;
@@ -87,6 +87,7 @@ if (dry) {
     // Three failed hours in a row means something needs a look; stop spending fees until then.
     const stuck = recent.length === 3 && recent.every((m) => m.x?.err);
     msg.x = stuck ? { arm: recent[0].x!.arm, pos: recent[0].x!.pos, tx: [], fee: 0, note: "paused: the last three hours failed on testnet" } : await trade(msg.at);
+    if (!msg.x.err && msg.do === "stay" && msg.x.note === "moved" && msg.x.arm === msg.at) msg.why = recentreWhy(msg.why);
     console.log(`\ntestnet: ${msg.x.err ? `FAILED: ${msg.x.err}` : msg.x.note} -> ${msg.x.arm}${msg.x.pos ? ` (position #${msg.x.pos})` : ""}, ${msg.x.tx.length} transactions, ${msg.x.fee} HBAR in fees`);
     const json = fit(msg);
     const { submitMessage } = await import("../lib/hedera");

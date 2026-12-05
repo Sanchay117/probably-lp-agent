@@ -48,7 +48,7 @@ Guardrails: the position size is fixed (20 HBAR by default) and it won't open on
 1. **Score every range.** Each real swap in HBAR/USDC, SAUCE/HBAR and HBARX/HBAR is played against 15 positions: 3 pools, 5 widths each (±1% to ±20%). A position earns swap fees and LARI rewards and loses what price moves cost, compared with holding the same tokens. A range that the price leaves is re-centred, and pays for it.
 2. **Keep a belief.** For each position, a running average of what it earned per hour and how unsure that average is. Older hours fade by 1% an hour, so it notices when a pool stops paying.
 3. **Ask how sure.** It draws from those beliefs 4,000 times and counts how often each place comes out best, sitting out included. That count is the percentage it shows.
-4. **Check before moving.** It moves only if six checks pass: 6 hours of evidence, at least 70% sure, pays back within 48 hours, 3 hours since the last move, under your daily limit, and a calm market for your rule. Your rule comes first: its pool limits, range limits and price brake override anything the agent believes.
+4. **Check before moving.** It moves only if six checks pass: 6 hours of evidence, at least 70% sure, pays back within 48 hours, 3 hours since the last move, under your daily limit, and a calm market for your rule. Your rule comes first: its pool limits, range limits and price brake override anything the agent believes, and a rule that says to always stay in a pool takes away its choice to sit out ("Always keep it in HBAR/USDC ±1%, whatever happens" would have lost $268.36 per $1,000 against holding).
 5. **Act, then write it down.** It places the decision on SaucerSwap testnet, then the decision, its probability, the checks, the reason and the transactions go to a Hedera Consensus Service topic minutes into the hour, decided only from swaps up to the top of the hour.
 
 ```
@@ -67,7 +67,7 @@ Hedera mainnet mirror node ── every SaucerSwap V2 swap ──▶ score 15 po
 
 ## Your rule, in your words
 
-Type a rule into the site, for example "Only ranges of ±10% or wider" or "Sit out whenever HBAR moves more than 1.5% in an hour". Claude reads it into settings the agent can check (pools, narrowest and widest range, price brake, moves per day, capital) and lists anything it couldn't express. The agent then replays the fifteen days under your rule, so you see what it would have done and why. Without an API key, a plain parser reads the rule instead, and the site says so.
+Type a rule into the site, for example "Only ranges of ±10% or wider" or "Sit out whenever HBAR moves more than 1.5% in an hour". Claude reads it into settings the agent can check (pools, narrowest and widest range, price brake, moves per day, capital, always stay in) and lists anything it couldn't express. The agent then replays the fifteen days under your rule, so you see what it would have done and why. Without an API key, a plain parser reads the rule instead, and the site says so.
 
 ## The fleet, on ENS
 

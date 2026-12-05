@@ -1,5 +1,6 @@
 // The decision: where your liquidity sits this hour (which pool, how wide, or out). Beliefs pick a
-// candidate; six checks decide whether moving is worth it; your rule can always force it to sit out.
+// candidate; six checks decide whether moving is worth it; your rule can always force it to sit out, or
+// (stayIn) keep it in a pool it allows even when it isn't sure a pool beats holding.
 import { OUT, type Arm } from "./lp";
 import { mean, probBest, stderr, type Belief } from "./beliefs";
 
@@ -11,6 +12,7 @@ export type Policy = {
   maxHalfWidth: number;
   sitOutIfHourMovePct: number | null; // sit out when HBAR moves more than this in an hour
   maxMovesPerDay: number;
+  stayIn?: boolean; // never sit out by choice: always hold the best place the rule allows (the brake still applies)
 };
 
 export const DEFAULT_POLICY: Policy = {
@@ -108,7 +110,9 @@ export function decide(
   const label = (id: string) => byId.get(id)?.label ?? id;
   const allowed = new Set(ctx.arms.filter((a) => allowedArm(a, policy)).map((a) => a.id));
   const beliefs = Object.fromEntries(Object.entries(state.beliefs).filter(([id]) => allowed.has(id)));
-  const pBest = probBest(beliefs, { out: 0 }, 4000, ctx.seed ?? Math.floor(ctx.now / 3600));
+  // A rule that says to stay in takes sitting out off the table, so the draws pick among the allowed places only.
+  const stayIn = !!policy.stayIn && Object.keys(beliefs).length > 0;
+  const pBest = probBest(beliefs, stayIn ? {} : { out: 0 }, 4000, ctx.seed ?? Math.floor(ctx.now / 3600));
   const edge: Record<string, number> = { out: 0 };
   const se: Record<string, number> = { out: 0 };
   for (const [id, b] of Object.entries(state.beliefs)) {
@@ -132,7 +136,7 @@ export function decide(
   // A position the rule no longer allows (the user changed it) has to go, whatever the beliefs say.
   const forced = from !== "out" && !allowed.has(from);
 
-  const candidate = Object.entries(pBest).sort((a, b) => b[1] - a[1])[0][0];
+  const candidate = Object.entries(pBest).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "out";
   const sinceMoveH = state.lastMoveAt === null ? Infinity : (ctx.now - state.lastMoveAt) / 3600;
   const movesToday = state.moves.filter((t) => ctx.now - t < 86400).length;
   const fromArm = byId.get(from) ?? OUT;
@@ -152,8 +156,18 @@ export function decide(
     { name: "Calm market", pass: true, detail: brake === null ? "no limit set" : `${asset} moved ${moved}% in the last hour (limit ${brake}%)` },
   ];
 
+  if (forced && stayIn) {
+    return { ...base, to: candidate, action: "move", checks, reason: `Moved from ${label(from)} to ${label(candidate)}: your rule no longer allows ${label(from)} and keeps the money in a pool. ${rule}` };
+  }
   if (forced) {
     return { ...base, to: "out", action: "sit_out", checks, reason: `Pulled out of ${label(from)}: your rule no longer allows it. ${rule}` };
+  }
+  // Sitting out while the rule says to stay in: go in now, to the place it's surest about, whatever the checks say.
+  if (stayIn && from === "out" && candidate !== "out") {
+    return {
+      ...base, to: candidate, action: "move", checks,
+      reason: `Moved in to ${label(candidate)} because your rule keeps the money in a pool. Of the places it allows, I'm ${pct(pBest[candidate])} sure this is the best, at about ${money(edge[candidate] ?? 0)} an hour per $1,000 against holding. ${rule}`,
+    };
   }
 
   const per = (id: string) => `${label(id)} ${money(edge[id] ?? 0)}`;
@@ -162,6 +176,7 @@ export function decide(
       const best = Object.entries(edge).filter(([id]) => allowed.has(id)).sort((a, b) => b[1] - a[1])[0];
       return { ...base, to: from, action: "stay", checks, reason: best ? `Sitting out. Its best option, ${label(best[0])}, is worth about ${money(best[1])} an hour per $1,000 against holding, and only ${pct(1 - pBest.out)} likely to beat it.` : "Sitting out. Your rule allows no pools." };
     }
+    if (stayIn) return { ...base, to: from, action: "stay", checks, reason: `Staying in ${label(from)}, as your rule keeps the money in a pool. Of the places it allows, it is ${pct(pBest[from])} likely to be the best, at about ${money(edge[from])} an hour per $1,000 against holding.` };
     return { ...base, to: from, action: "stay", checks, reason: `Staying in ${label(from)}. It is ${pct(pBest[from])} likely to be the best place, earning about ${money(edge[from])} an hour per $1,000 more than holding.` };
   }
 

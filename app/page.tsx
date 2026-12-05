@@ -105,11 +105,11 @@ export default function Page() {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <td>{r.label}</td>
-                        <td className={r.edge >= 0 ? "pos" : "neg"}>{fmtUsd(r.edge)}</td>
-                        <td>{fmtUsd(r.fees)}</td>
-                        <td>{fmtUsd(r.rewards)}</td>
-                        <td>{fmtUsd(r.priceMoves)}</td>
-                        <td>{fmtUsd(-r.cost)}</td>
+                        <td data-label="Over holding" className={r.edge >= 0 ? "pos" : "neg"}>{fmtUsd(r.edge)}</td>
+                        <td data-label="Swap fees">{fmtUsd(r.fees)}</td>
+                        <td data-label="LARI rewards">{fmtUsd(r.rewards)}</td>
+                        <td data-label="Price moves">{fmtUsd(r.priceMoves)}</td>
+                        <td data-label="Re-centring">{fmtUsd(-r.cost)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -191,7 +191,7 @@ export default function Page() {
             <ul>
               <li><strong>Learns from every real swap.</strong> {n(file.pools[0].swaps)} HBAR/USDC, {n(file.pools[1].swaps)} SAUCE/HBAR and {n(file.pools[2].swaps)} HBARX/HBAR swaps from Hedera mainnet, read from the public mirror node.</li>
               <li><strong>Says how sure it is.</strong> Every decision carries a probability and the checks it passed or failed.</li>
-              <li><strong>Puts your rule first.</strong> Pool limits, range limits and the price-move brake override anything it believes.</li>
+              <li><strong>Puts your rule first.</strong> Pool limits, range limits, the price-move brake and &quot;always stay in&quot; override anything it believes.</li>
               <li><strong>Acts on testnet, every hour.</strong> Its own account, <a href={hashscanAccount(AGENT_ACCOUNT)} target="_blank" rel="noreferrer">{AGENT_ACCOUNT}</a>, holds the chosen pool and range on SaucerSwap V2 testnet, and each move closes and mints real V2 positions.</li>
               <li><strong>Logs before it knows.</strong> Each decision reaches Hedera while its hour is still running, so the record can&apos;t be picked afterwards.</li>
               {identity.agentId !== null && identity.registry && (

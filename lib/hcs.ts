@@ -67,6 +67,9 @@ export const hashscanAccount = (id: string) => `https://hashscan.io/testnet/acco
 export const hashscanTx = (txId: string) => `https://hashscan.io/testnet/transaction/${txId.replace("@", "-").replace(/\.(\d+)$/, "-$1")}`;
 export const hashscanNft = (serial: number) => `https://hashscan.io/testnet/token/0.0.1310436/${serial}`; // SaucerSwap V2 testnet LP NFT
 export const txKind = (t: [string, string] | string): [string, string] => (Array.isArray(t) ? t : ["", t]);
+// A "stay" whose testnet position had drifted out of range was re-centred, so its reason shouldn't read as if
+// nothing happened. Messages logged before this wording existed are shown the same way.
+export const recentreWhy = (why: string) => why.replace(/^Staying in ([^.]+)\./, "Still $1, re-centred: the testnet price had left the old range.");
 export const hashscanTopic = (topicId: string) => `https://hashscan.io/testnet/topic/${topicId}`;
 // HashScan has no page per topic message (/topic/<id>/message/<n> is a 404). It shows a message as the
 // transaction that submitted it, found by its consensus timestamp; its Message tab shows the decision itself.

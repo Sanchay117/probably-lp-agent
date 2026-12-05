@@ -2,7 +2,7 @@
 // The agent's current answer and its decision log. Reads the Hedera topic through /api/log every minute;
 // until the topic has entries it shows the replay's latest decision, labelled as the replay.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { hashscanMessage, hashscanNft, hashscanTx, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
+import { hashscanMessage, hashscanNft, hashscanTx, recentreWhy, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
 import { useOnView, useProgress } from "./Motion";
 
 type LiveState = { topicId: string | null; messages: LoggedMessage[]; loaded: boolean };
@@ -144,7 +144,10 @@ export function SureBars({ initial, labels }: { initial: LogMessage; labels: Rec
           </li>
         ))}
       </ul>
-      <p className="sb-note">The chance each place is the best one right now, from 4,000 draws of its beliefs, and what it believes each earns per $1,000 over holding.</p>
+      <p className="sb-note">
+        The chance each place is the best one right now, from 4,000 draws of its beliefs, and what it believes each earns per $1,000 over holding.
+        Sure means about the average hour, not every hour: single hours still swing, <a href="#how">as How it decides shows</a>.
+      </p>
     </div>
   );
 }
@@ -198,7 +201,7 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
                       <span>{span(first.t, m.t)}</span>
                       <span>{labels[m.at] ?? m.at}</span>
                       <span>{run.length} hours in a row</span>
-                      {lasts.length > 0 && <span>those hours {money(lasts.reduce((a, b) => a + b, 0))}</span>}
+                      {lasts.length > 0 && <span>{money(lasts.reduce((a, b) => a + b, 0))} those hours on mainnet swaps</span>}
                       <span>
                         <a href={hashscanMessage(first.ts)} target="_blank" rel="noreferrer">#{first.seq}</a> to{" "}
                         <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}</a>, one an hour
@@ -221,10 +224,10 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
                     <span className={`chip-act act-${kind}`}>{label}</span>
                     <span>{hour(m.t)}</span>
                     <span>{m.at === "out" ? "Sitting out" : labels[m.at] ?? m.at}</span>
-                    {m.last !== null && <span>last hour {money(m.last)}</span>}
+                    {m.last !== null && <span>{money(m.last)} last hour on mainnet swaps</span>}
                     <a href={hashscanMessage(m.ts)} target="_blank" rel="noreferrer">#{m.seq}, logged {hour(m.consensusAt)}</a>
                   </p>
-                  <p className="log-why">{m.why}</p>
+                  <p className="log-why">{recentred(m, older) ? recentreWhy(m.why) : m.why}</p>
                   {m.x && (
                     <p className="log-x">
                       <span className="x-k">SaucerSwap testnet</span>

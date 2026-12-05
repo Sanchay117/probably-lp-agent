@@ -34,6 +34,7 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
   const [res, setRes] = useState<RuleResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [runs, setRuns] = useState(0);
+  const [asks, setAsks] = useState(0);
   const out = useRef<HTMLDivElement>(null);
   // The total glides from the last rule's result to this one, so the difference between two rules is visible.
   const total = useTween(res?.total ?? 0);
@@ -42,17 +43,23 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
     setRuns((n) => n + 1);
   };
 
-  // On a phone the answer lands below the chips, off screen, so bring it up: a tap should visibly do something.
+  // On a phone the answer lands below the chips, off screen, so bring it up as soon as it's asked for (the
+  // "working" card shows first) and again when it arrives: a tap should visibly do something.
   useEffect(() => {
     const el = out.current;
-    if (!el || (!res && !err) || el.getBoundingClientRect().top < innerHeight - 140) return;
+    if (!asks || !el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && (r.bottom <= innerHeight || r.top < innerHeight * 0.3)) return;
     el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-  }, [res, err]);
+  }, [asks, res, err]);
 
   async function run(text: string) {
     const r = text.trim();
+    setAsks((n) => n + 1);
     if (r.length < 3) { setErr("Write a rule first, or tap an example."); return; }
     setErr(null);
+    // Drop the phone keyboard so the answer has the screen.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const cached = examples[r];
     if (cached) { show(cached); return; }
     setBusy(true);
@@ -72,8 +79,10 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
     <div className="rulebox">
       <form className="prompt glass" onSubmit={(e) => { e.preventDefault(); run(rule); }}>
         <label htmlFor="rule" className="sr-only">Your rule, in plain words</label>
-        <input id="rule" value={rule} maxLength={300} placeholder="Write your rule, e.g. only HBAR/USDC, never tighter than ±5%" autoComplete="off"
-          onChange={(e) => setRule(e.target.value)} />
+        {/* A text area that grows with the rule, so a long rule stays readable; Enter replays, Shift+Enter breaks the line. */}
+        <textarea id="rule" value={rule} maxLength={300} rows={1} placeholder="Write your rule, e.g. only HBAR/USDC, never tighter than ±5%" autoComplete="off"
+          onChange={(e) => setRule(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); run(rule); } }} />
         <button className="go" disabled={busy}>{busy ? "Replaying" : "Replay 15 days"}</button>
       </form>
       {/* The examples change only when asked: chips that swap on their own move under a finger about to tap. */}
@@ -87,8 +96,9 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
       </div>
       <p className="rule-note">Replays your rule on 15 days of real mainnet swaps, Nov 19 to Dec 4. No wallet, nothing moves.</p>
 
-      {(res || err) && (
+      {(res || err || busy) && (
         <div ref={out} className={`result glass ${busy ? "is-busy" : ""}`} aria-live="polite">
+          {busy && <p className="result-wait"><span className="dot" aria-hidden="true" /> Reading your rule, then replaying 360 hours of real swaps under it. About 5 seconds.</p>}
           {err && <p className="result-err">{err}</p>}
           {res && (
             <>
