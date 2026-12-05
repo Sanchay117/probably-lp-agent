@@ -1,1 +1,9 @@
-{ "agentId": null }
+{
+  "agentId": 317,
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 296,
+  "uri": "https://raw.githubusercontent.com/Sanchay117/probably-lp-agent/main/public/agent-registration.json",
+  "txs": [
+    "0.0.11729739@1796446331.532891420"
+  ]
+}
