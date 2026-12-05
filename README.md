@@ -28,6 +28,8 @@ The agent has its own testnet account, [0.0.11729739](https://hashscan.io/testne
 
 Every transaction id goes into that hour's HCS message, and the site links each one on HashScan. The first live hour, Dec 4 14:00 UTC: [message #1](https://hashscan.io/testnet/transaction/1796395448.103237726/message), which opened [position #508](https://hashscan.io/testnet/token/0.0.1310436/508) in [this transaction](https://hashscan.io/testnet/transaction/0.0.11729739-1796395435-868633774). At 17:00 UTC the testnet price had left that range, so it closed #508 and minted [position #514](https://hashscan.io/testnet/token/0.0.1310436/514) on its own ([message #4](https://hashscan.io/testnet/transaction/1796404346.166963699/message)).
 
+It has an on-chain identity too: agent #317 in the ERC-8004 Identity Registry on Hedera testnet (`0x8004A818BFB912233c491871b3d84c89A494BD9e`), registered by and owned by its own account ([transaction](https://hashscan.io/testnet/transaction/0.0.11729739-1796446331-532891420)). Its registration file is [`public/agent-registration.json`](public/agent-registration.json), and its on-chain metadata names its Hedera account and its decision topic.
+
 What a move costs, measured on Dec 4 (Hedera fees are set in dollars, so mainnet pays the same; $0.0487 an HBAR):
 
 | Step | Gas used | Network fee |
