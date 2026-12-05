@@ -125,19 +125,22 @@ export function SureBars({ initial, labels }: { initial: LogMessage; labels: Rec
   const live = useLive();
   const m = live.messages[0] ?? initial;
   const card = useRef<HTMLDivElement>(null);
-  const k = useProgress(useOnView(card, 0.45), 1600);
+  const view = useOnView(card, 0.3);
+  const k = useProgress(view, 1600);
+  // The numbers count only while it plays; waiting, only the bars are empty and the text stays true.
+  const counting = view === "play" && k < 1;
   return (
     <div className="sure-bars" ref={card}>
       <p className="k sb-head">
         <span>How sure it is, for {hour(m.t)}</span>
-        <span className="sb-draws">{Math.round(k * DRAWS).toLocaleString("en-US")} draws</span>
+        <span className="sb-draws">{(counting ? Math.round(k * DRAWS) : DRAWS).toLocaleString("en-US")} draws</span>
       </p>
       <ul>
         {m.top.map(([id, p, e]) => (
           <li key={id} className={id === m.at ? "is-held" : ""}>
             <span className="sb-name">{id === "out" ? "Sit out, hold the tokens" : labels[id] ?? id}<span className="sb-e">{id === "out" ? "$0.00 an hour" : `${money(e ?? 0)} an hour`}</span></span>
             <span className="sb-bar"><span style={{ width: `${Math.max(1.5, p * 100)}%`, transform: k < 1 ? `scaleX(${k})` : undefined }} /></span>
-            <span className="sb-p">{k < 1 ? `${Math.min(99, Math.round(p * k * 100))}%` : pct(p)}</span>
+            <span className="sb-p">{counting ? `${Math.min(99, Math.round(p * k * 100))}%` : pct(p)}</span>
           </li>
         ))}
       </ul>

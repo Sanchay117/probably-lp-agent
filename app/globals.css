@@ -290,7 +290,7 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 /* The rule box: each answer arrives, and your rule's line draws from Nov 19. */
 .result { animation: arrive-card 0.5s var(--ease-out) backwards; }
 @keyframes arrive-card { from { opacity: 0.45; transform: translateY(8px); } }
-.result-num, .stat-v .count { font-variant-numeric: tabular-nums; }
+.result-num { font-variant-numeric: tabular-nums; }
 .spark-you { stroke-dasharray: 1 2; animation: spark-draw 1.2s var(--ease-out) backwards; }
 @keyframes spark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* A decision that reaches the log while the page is open. */

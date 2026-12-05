@@ -4,7 +4,7 @@ import Fleet from "./ui/Fleet";
 import Uniswap from "./ui/Uniswap";
 import ReplayChart from "./ui/ReplayChart";
 import { Now, SureBars, DecisionLog } from "./ui/Live";
-import { Count, InView } from "./ui/Motion";
+import { InView } from "./ui/Motion";
 import examplesJson from "@/generated/examples.json";
 import identityJson from "@/generated/identity.json";
 import type { RuleResult } from "@/lib/try-rule";
@@ -73,7 +73,7 @@ export default function Page() {
             that hour, under the default rule: <q>{file.policy.rule}</q>
           </p>
           <div className="stats">
-            <div className="stat stat-hero"><p className="stat-v"><Count value={f.total} format="usd" /></p><p className="stat-l">per $1,000 over holding the same tokens</p></div>
+            <div className="stat stat-hero"><p className="stat-v">{fmtUsd(f.total)}</p><p className="stat-l">per $1,000 over holding the same tokens</p></div>
             <div className="stat"><p className="stat-v">{f.moves}</p><p className="stat-l">moves in {f.hours} hours</p></div>
             <div className="stat"><p className="stat-v">{f.hoursSauce1} h</p><p className="stat-l">in SAUCE/HBAR ±1%; {f.hoursOut} h sitting out after HBAR jumped more than 3%</p></div>
             <div className="stat"><p className="stat-v">{fmtUsd(f.sweep.testMin, 0)} to {fmtUsd(f.sweep.testMax, 0)}</p><p className="stat-l">across all {f.sweep.settings} caution settings we tried</p></div>

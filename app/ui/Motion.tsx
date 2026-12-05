@@ -1,8 +1,10 @@
 "use client";
 // Motion with a reason. Each animation shows what its data means: a replay playing out over its 15 days,
-// draws adding up to a probability, money adding up to a total. Each plays once, when it comes into view,
-// and never for something already on screen when the page loads, so nothing flickers. Under reduced motion,
-// and for anyone without JavaScript, everything simply shows its final state.
+// draws adding up to a probability, a total moving from one rule's result to the next. Each plays once, when
+// it comes into view, and never for something already on screen when the page loads, so nothing flickers.
+// While waiting, only the look changes (a clip, a bar's length, a fade); the page's text always says the real
+// numbers, for readers, crawlers and anything that never scrolls. Under reduced motion, in automated browsers
+// and without JavaScript, everything simply shows its final state.
 import { createElement, useEffect, useRef, useState, type HTMLAttributes, type RefObject } from "react";
 
 // Reduced motion, or an automated browser (screenshot services, link previews, test runs), which captures
@@ -81,24 +83,6 @@ export function useTween(value: number, dur = 700): number {
     return () => cancelAnimationFrame(raf);
   }, [value, dur]);
   return shown;
-}
-
-export type NumFormat = "usd" | "usd0" | "int";
-export function formatNum(x: number, f: NumFormat): string {
-  if (f === "int") return Math.round(x).toLocaleString("en-US");
-  const d = f === "usd0" ? 0 : 2;
-  return Math.abs(x) < 0.5 * 10 ** -d ? `$${(0).toFixed(d)}` : `${x < 0 ? "−" : "+"}$${Math.abs(x).toFixed(d)}`;
-}
-
-// A total that counts up from zero when it comes into view: the money the replay added up, hour by hour.
-export function Count({ value, format, dur = 1400 }: { value: number; format: NumFormat; dur?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const p = useProgress(useOnView(ref, 0.6), dur);
-  return (
-    <span ref={ref} className="count">
-      {formatNum(value * p, format)}
-    </span>
-  );
 }
 
 // For server-rendered blocks: renders `as` with data-view="final|wait|play" for CSS to animate.
