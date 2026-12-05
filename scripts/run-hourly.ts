@@ -1,6 +1,7 @@
-// Runs the hourly agent (scripts/live.ts) at 12 minutes past every hour from your own machine, for when the
-// GitHub workflow isn't set up. Both can run: whichever logs an hour first wins, the other sees it and skips.
-// Then the ENS fleet step, as the workflow does it: track records every hour, a new generation every 6 hours.
+// Runs the hourly agent (scripts/live.ts) at 12 minutes past every hour from your own machine, alongside or
+// instead of the GitHub workflow. Both can run: the workflow leaves minutes 10 to 25 of every hour to this
+// runner, and whichever logs an hour first wins; the other sees it and skips. The runner that logged the hour
+// then does the ENS fleet step: track records every hour, a new generation every 6 hours.
 // Usage: npx tsx scripts/run-hourly.ts   (Ctrl+C to stop; output also appended to data/live/hourly.log)
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
@@ -14,7 +15,7 @@ function run(script: string, ...args: string[]) {
   const out = `\n=== ${new Date().toISOString()} ${script} ${args.join(" ")} exit ${r.status}\n${r.stdout ?? ""}${r.stderr ?? ""}`;
   appendFileSync("data/live/hourly.log", out);
   console.log(out.split("\n").filter((l) => l.startsWith("===") || SHOW.test(l)).join("\n"));
-  return r.status === 0;
+  return { ok: r.status === 0, logged: /^logged as/m.test(r.stdout ?? "") };
 }
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,9 +26,10 @@ for (;;) {
   console.log(`next run ${new Date(now + wait).toISOString()}`);
   await pause(wait);
   // One retry after 3 minutes, for a mirror node or RPC hiccup (it only ever logs an hour once).
-  if (!run("scripts/live.ts")) {
+  let live = run("scripts/live.ts");
+  if (!live.ok) {
     await pause(180_000);
-    run("scripts/live.ts");
+    live = run("scripts/live.ts");
   }
-  if (existsSync("generated/ens.json")) run("scripts/fleet.ts", new Date().getUTCHours() % 6 === 0 ? "evolve" : "records");
+  if (live.logged && existsSync("generated/ens.json")) run("scripts/fleet.ts", new Date().getUTCHours() % 6 === 0 ? "evolve" : "records");
 }

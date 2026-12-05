@@ -71,8 +71,14 @@ async function trade(armId: string): Promise<TestnetExec> {
   }
 }
 
+// QUIET_MINUTES=10-25 leaves those minutes of every hour to another runner, checked right before acting.
+const [quietFrom, quietTo] = (process.env.QUIET_MINUTES || "").split("-").map(Number);
+const minute = new Date().getUTCMinutes();
+
 if (dry) {
   console.log(`\n${hasKey ? "--dry-run" : "HEDERA_PRIVATE_KEY not set"}: not trading or posting. Message:\n${fit(msg)}`);
+} else if (minute >= quietFrom && minute < quietTo) {
+  console.log(`\nminutes ${quietFrom} to ${quietTo} of the hour are left to the other runner; nothing to do`);
 } else {
   const recent = await readLog(topicId, 3);
   if (recent[0] && recent[0].t >= msg.t) {
