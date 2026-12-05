@@ -2,8 +2,9 @@
 # hold that place on SaucerSwap V2 testnet, and write the decision and its transactions to the agent's
 # Hedera topic. Needs one repository secret, HEDERA_PRIVATE_KEY (the agent's Hedera testnet ECDSA key; its
 # account is looked up from it). Optional repository variables: HCS_TOPIC_ID (defaults to the public log,
-# 0.0.11729848), TESTNET_POSITION_HBAR (default 20) and QUIET_MINUTES (default 10-25, the minutes of every
-# hour left to scripts/run-hourly.ts on a laptop, if one runs). Without the secret it only does a dry run.
+# 0.0.11729848), TESTNET_POSITION_HBAR (default 20) and QUIET_MINUTES (default 40-55, the minutes of every
+# hour left to scripts/run-hourly.ts on a laptop, a backup that acts at minute 42 only if this workflow hasn't
+# logged the hour by then). Without the secret it only does a dry run.
 #
 # GitHub delays scheduled runs and drops many of them (an hourly schedule here fired twice in nine hours), so
 # this one is triggered every 5 minutes. Each run first checks, in seconds and with no packages, whether the
@@ -23,7 +24,7 @@ jobs:
     timeout-minutes: 15
     env:
       HCS_TOPIC_ID: ${{ vars.HCS_TOPIC_ID }}
-      QUIET_MINUTES: ${{ vars.QUIET_MINUTES || '10-25' }}
+      QUIET_MINUTES: ${{ vars.QUIET_MINUTES || '40-55' }}
     steps:
       - uses: actions/checkout@v5
       - id: due

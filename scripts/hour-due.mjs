@@ -1,8 +1,8 @@
 // Does this hour still need deciding by this runner? Plain Node with no packages, so a scheduled run with
 // nothing to do ends in seconds. Prints why, and writes due=true|false to $GITHUB_OUTPUT when it exists.
 //   node scripts/hour-due.mjs
-// HCS_TOPIC_ID picks the log (default: the public one). QUIET_MINUTES=10-25 leaves those minutes of every
-// hour to another runner (scripts/run-hourly.ts acts at minute 12), so two runners never log the same hour.
+// HCS_TOPIC_ID picks the log (default: the public one). QUIET_MINUTES=40-55 leaves those minutes of every
+// hour to another runner (scripts/run-hourly.ts acts at minute 42), so two runners never log the same hour.
 import { appendFileSync } from "node:fs";
 
 const topic = process.env.HCS_TOPIC_ID || "0.0.11729848";

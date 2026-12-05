@@ -1,12 +1,13 @@
-// Runs the hourly agent (scripts/live.ts) at 12 minutes past every hour from your own machine, alongside or
-// instead of the GitHub workflow. Both can run: the workflow leaves minutes 10 to 25 of every hour to this
-// runner, and whichever logs an hour first wins; the other sees it and skips. The runner that logged the hour
-// then does the ENS fleet step: track records every hour, a new generation every 6 hours.
+// Runs the hourly agent (scripts/live.ts) at 42 minutes past every hour from your own machine: a backup for
+// the GitHub workflow, or a stand-in without it. The workflow decides first and leaves minutes 40 to 55 of
+// every hour to this runner, so this one acts only on an hour GitHub hasn't logged by then; whichever logs an
+// hour first wins, the other sees it and skips. The runner that logged the hour then does the ENS fleet step:
+// track records every hour, a new generation every 6 hours.
 // Usage: npx tsx scripts/run-hourly.ts   (Ctrl+C to stop; output also appended to data/live/hourly.log)
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 
-const MINUTE = 12;
+const MINUTE = 42;
 const SHOW = /decision for|testnet:|logged as|already logged|FAILED|Error|prune |register |records|generation \d|skipping/;
 mkdirSync("data/live", { recursive: true });
 

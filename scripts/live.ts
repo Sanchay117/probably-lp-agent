@@ -71,7 +71,7 @@ async function trade(armId: string): Promise<TestnetExec> {
   }
 }
 
-// QUIET_MINUTES=10-25 leaves those minutes of every hour to another runner, checked right before acting.
+// QUIET_MINUTES=40-55 leaves those minutes of every hour to another runner, checked right before acting.
 const [quietFrom, quietTo] = (process.env.QUIET_MINUTES || "").split("-").map(Number);
 const minute = new Date().getUTCMinutes();
 
