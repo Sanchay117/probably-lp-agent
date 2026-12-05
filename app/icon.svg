@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- One belief, sure of itself: the peak from the hero and the film, in the wordmark's colours -->
+  <defs>
+    <linearGradient id="g" x1="3" y1="0" x2="29" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6d63f2"/>
+      <stop offset="0.5" stop-color="#14a594"/>
+      <stop offset="1" stop-color="#7fc13a"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0f1d1f"/>
+  <path d="M3.5 24 C9.5 24 11 7 16 7 C21 7 22.5 24 28.5 24" fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
