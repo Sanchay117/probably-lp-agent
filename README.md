@@ -4,7 +4,7 @@
 
 Every hour it answers one question: where should $1,000 of liquidity sit this hour? Which pool, how wide a range, or nowhere at all. It learns the answer from every real swap on Hedera mainnet, moves only when it's sure, follows your rule in plain words, places the decision on SaucerSwap V2 testnet, and writes each decision with its transactions to a public Hedera topic.
 
-**Try it:** [probably-lp-agent-wheat.vercel.app](https://probably-lp-agent-wheat.vercel.app) (no wallet, no sign-up) · **Video:** _coming_ · **Decision log:** [HCS topic 0.0.11729848](https://hashscan.io/testnet/topic/0.0.11729848) · **The agent's account:** [0.0.11729739](https://hashscan.io/testnet/account/0.0.11729739)
+**Try it:** [probably-lp-agent-wheat.vercel.app](https://probably-lp-agent-wheat.vercel.app) (no wallet, no sign-up) · **Video:** [2:37 on YouTube](https://youtu.be/OfvV_XEDbdg) · **Decision log:** [HCS topic 0.0.11729848](https://hashscan.io/testnet/topic/0.0.11729848) · **The agent's account:** [0.0.11729739](https://hashscan.io/testnet/account/0.0.11729739)
 
 ## What it found
 

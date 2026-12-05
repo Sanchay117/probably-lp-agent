@@ -15,6 +15,7 @@ const examples = examplesJson as unknown as Record<string, RuleResult>;
 // Its ERC-8004 entry on Hedera testnet, once scripts/identity.ts has registered it (agentId null until then).
 const identity = identityJson as { agentId: number | null; registry?: string; txs?: string[] };
 const REPO = process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/Sanchay117/probably-lp-agent";
+const VIDEO = "https://youtu.be/OfvV_XEDbdg";
 
 export default function Page() {
   const f = facts();
@@ -43,6 +44,7 @@ export default function Page() {
           <a href="#how">How it decides</a>
           <a href="#fleet">Fleet</a>
           <a href="#uniswap">Uniswap</a>
+          <a href={VIDEO} target="_blank" rel="noreferrer">Video</a>
           {REPO && <a href={REPO} target="_blank" rel="noreferrer">Code</a>}
         </nav>
       </header>
@@ -240,6 +242,7 @@ export default function Page() {
               <li><a href="https://api.saucerswap.finance/v2/rewards" target="_blank" rel="noreferrer">SaucerSwap API: LARI budgets and weights</a></li>
               <li><a href={hashscanAccount(AGENT_ACCOUNT)} target="_blank" rel="noreferrer">The agent&apos;s testnet account</a> and <a href={hashscanTopic(DEFAULT_TOPIC)} target="_blank" rel="noreferrer">its decision log</a> on HashScan</li>
               <li>Rules read by Claude (Anthropic) into checked settings</li>
+              <li><a href={VIDEO} target="_blank" rel="noreferrer">The 2:37 video</a></li>
               {REPO && <li><a href={REPO} target="_blank" rel="noreferrer">Code</a></li>}
             </ul>
           </div>
