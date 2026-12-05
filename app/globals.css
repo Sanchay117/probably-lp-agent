@@ -213,6 +213,10 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .act-move { background: var(--good-soft); color: var(--good); }
 .act-sit_out { background: var(--bad-soft); color: var(--bad); }
 .log-why { margin-top: 6px; font-size: 15px; }
+/* Hours with no decision: hatched, like missing data on a chart, so they read as a hole rather than a row. */
+.log li.log-gap { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--hair-soft) 7px 8px); }
+.act-gap { background: transparent; color: var(--ink-faint); box-shadow: inset 0 0 0 1px var(--hair); }
+.log-gap .log-why { font-size: 14px; color: var(--ink-soft); }
 .fleet { margin-top: 28px; }
 .fleet > .k a { color: inherit; }
 .fleet-empty { margin-top: 24px; font-family: var(--font-mono), monospace; font-size: 13px; color: var(--ink-faint); }

@@ -50,16 +50,20 @@ function act(m: LoggedMessage, older?: LoggedMessage): [label: string, kind: str
   return [ACTION[m.do] ?? m.do, m.do];
 }
 
-// Hours where nothing changed (same place, same position, still in range) fold into one row, so the hours
-// where it did something stand out. Newest first, like the messages.
+// Back-to-back hours where nothing changed (same place, same position, still in range) fold into one row, so
+// the hours where it did something stand out. Hours with no message show as a gap: they are never filled in
+// afterwards, which is the point of logging while the hour runs. Newest first, like the messages.
 const quiet = (m: LoggedMessage) => m.do === "stay" && !!m.x && !m.x.err && m.x.note === "already there";
-function runs(msgs: LoggedMessage[]): LoggedMessage[][] {
-  const out: LoggedMessage[][] = [];
+type Row = { run: LoggedMessage[] } | { gap: [from: number, to: number] };
+function rows(msgs: LoggedMessage[]): Row[] {
+  const out: Row[] = [];
+  let cur: LoggedMessage[] | null = null;
   for (const m of msgs) {
-    const cur = out[out.length - 1];
-    const prev = cur?.[cur.length - 1];
-    if (cur && prev && quiet(m) && quiet(prev) && m.at === prev.at && m.x?.pos === prev.x?.pos) cur.push(m);
-    else out.push([m]);
+    const newer = cur?.[cur.length - 1]; // the message just before this one in the list, an hour or more later
+    const gap = !!newer && newer.t - m.t > 3600;
+    if (newer && gap) out.push({ gap: [m.t + 3600, newer.t - 3600] });
+    if (cur && newer && !gap && quiet(m) && quiet(newer) && m.at === newer.at && m.x?.pos === newer.x?.pos) cur.push(m);
+    else out.push({ run: (cur = [m]) });
   }
   return out;
 }
@@ -147,7 +151,22 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
       </div>
       <ol>
         {hasLive
-          ? runs(live.messages).slice(0, 16).map((run) => {
+          ? rows(live.messages).slice(0, 16).map((row) => {
+              if ("gap" in row) {
+                const [from, to] = row.gap;
+                const n = Math.round((to - from) / 3600) + 1;
+                return (
+                  <li key={`gap-${from}`} className="log-gap">
+                    <p className="log-meta">
+                      <span className="chip-act act-gap">Missed</span>
+                      <span>{n === 1 ? hour(from) : span(from, to)}</span>
+                      <span>{n === 1 ? "1 hour" : `${n} hours`}</span>
+                    </p>
+                    <p className="log-why">The agent wasn&apos;t running, so nothing was decided or logged. Missed hours are never filled in afterwards.</p>
+                  </li>
+                );
+              }
+              const run = row.run;
               const m = run[0];
               const first = run[run.length - 1];
               const older = live.messages[live.messages.indexOf(first) + 1];
