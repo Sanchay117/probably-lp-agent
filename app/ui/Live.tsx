@@ -1,8 +1,9 @@
 "use client";
 // The agent's current answer and its decision log. Reads the Hedera topic through /api/log every minute;
 // until the topic has entries it shows the replay's latest decision, labelled as the replay.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { hashscanMessage, hashscanNft, hashscanTx, txKind, type LogMessage, type LoggedMessage, type TestnetExec } from "@/lib/hcs";
+import { useOnView, useProgress } from "./Motion";
 
 type LiveState = { topicId: string | null; messages: LoggedMessage[]; loaded: boolean };
 let state: LiveState = { topicId: null, messages: [], loaded: false };
@@ -117,18 +118,26 @@ export function Now({ initial, labels }: { initial: LogMessage; labels: Record<s
   );
 }
 
+// The bars fill as the draws are counted, because that's what the percentages are: the share of 4,000 draws
+// in which each place came out best. Every bar grows in step with the counter.
+const DRAWS = 4000;
 export function SureBars({ initial, labels }: { initial: LogMessage; labels: Record<string, string> }) {
   const live = useLive();
   const m = live.messages[0] ?? initial;
+  const card = useRef<HTMLDivElement>(null);
+  const k = useProgress(useOnView(card, 0.45), 1600);
   return (
-    <div className="sure-bars">
-      <p className="k">How sure it is, for {hour(m.t)}</p>
+    <div className="sure-bars" ref={card}>
+      <p className="k sb-head">
+        <span>How sure it is, for {hour(m.t)}</span>
+        <span className="sb-draws">{Math.round(k * DRAWS).toLocaleString("en-US")} draws</span>
+      </p>
       <ul>
         {m.top.map(([id, p, e]) => (
           <li key={id} className={id === m.at ? "is-held" : ""}>
             <span className="sb-name">{id === "out" ? "Sit out, hold the tokens" : labels[id] ?? id}<span className="sb-e">{id === "out" ? "$0.00 an hour" : `${money(e ?? 0)} an hour`}</span></span>
-            <span className="sb-bar"><span style={{ width: `${Math.max(1.5, p * 100)}%` }} /></span>
-            <span className="sb-p">{pct(p)}</span>
+            <span className="sb-bar"><span style={{ width: `${Math.max(1.5, p * 100)}%`, transform: k < 1 ? `scaleX(${k})` : undefined }} /></span>
+            <span className="sb-p">{k < 1 ? `${Math.min(99, Math.round(p * k * 100))}%` : pct(p)}</span>
           </li>
         ))}
       </ul>
@@ -140,6 +149,13 @@ export function SureBars({ initial, labels }: { initial: LogMessage; labels: Rec
 export function DecisionLog({ replay, labels }: { replay: { t: number; action: string; at: string; why: string }[]; labels: Record<string, string> }) {
   const live = useLive();
   const hasLive = live.messages.length > 0 && live.topicId;
+  // A decision that arrives while the page is open slides in at the top, briefly marked: the log is live.
+  const [seenTop, setSeenTop] = useState<number | null>(null);
+  const top = hasLive ? live.messages[0].seq : null;
+  useEffect(() => {
+    if (top !== null && seenTop === null) setSeenTop(top);
+  }, [top, seenTop]);
+  const fresh = (m: LoggedMessage) => (seenTop !== null && m.seq > seenTop ? "is-new" : undefined);
   return (
     <div className="log">
       <div className="log-head">
@@ -173,7 +189,7 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
               if (run.length > 1) {
                 const lasts = run.map((r) => r.last).filter((v): v is number => v !== null);
                 return (
-                  <li key={m.seq}>
+                  <li key={m.seq} className={fresh(m)}>
                     <p className="log-meta">
                       <span className="chip-act act-stay">Stayed</span>
                       <span>{span(first.t, m.t)}</span>
@@ -197,7 +213,7 @@ export function DecisionLog({ replay, labels }: { replay: { t: number; action: s
               }
               const [label, kind] = act(m, older);
               return (
-                <li key={m.seq}>
+                <li key={m.seq} className={fresh(m)}>
                   <p className="log-meta">
                     <span className={`chip-act act-${kind}`}>{label}</span>
                     <span>{hour(m.t)}</span>

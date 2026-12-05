@@ -2,8 +2,9 @@
 // The agent fleet as ENS has it: every agent a subname, its rule and track record in its text records, and
 // the parent's records holding the roster and what evolution did. Fetched from /api/fleet (which reads ENS on
 // Sepolia); nothing here is hard-coded but the parent name, which the API takes from its environment.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Generation } from "@/lib/fleet";
+import { useOnView } from "./Motion";
 
 type Agent = {
   name: string;
@@ -37,6 +38,9 @@ function Step({ h }: { h: Generation }) {
 
 export default function Fleet({ labels }: { labels: Record<string, string> }) {
   const [data, setData] = useState<FleetData | null>(null);
+  // The agents arrive in rank order, best first, the first time the list comes into view.
+  const list = useRef<HTMLOListElement>(null);
+  const view = useOnView(list, 0.15, !!data?.agents.length);
   useEffect(() => {
     let alive = true;
     const load = () =>
@@ -74,9 +78,9 @@ export default function Fleet({ labels }: { labels: Record<string, string> }) {
             <a href={ensApp(data.parent)} target="_blank" rel="noreferrer">{data.parent}</a>
             {written && <>. Track records written {ago(written)} by the agent&apos;s own key</>}
           </p>
-          <ol className="fleet-list">
-            {agents.map((a) => (
-              <li key={a.name} className={a.hedera ? "is-anchor" : ""}>
+          <ol className="fleet-list" ref={list} data-view={view}>
+            {agents.map((a, i) => (
+              <li key={a.name} className={a.hedera ? "is-anchor" : ""} style={{ ["--i" as string]: i }}>
                 <div className="fl-head">
                   <a className="fl-name" href={ensApp(a.name)} target="_blank" rel="noreferrer">{a.name}</a>
                   {a.record && <span className={`fl-week ${a.record.week > 0 ? "pos" : a.record.week < 0 ? "neg" : ""}`}>{money(a.record.week)}<small> this week</small></span>}

@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { RuleResult } from "@/lib/try-rule";
 import { EXAMPLE_RULES } from "@/lib/examples";
+import { useTween } from "./Motion";
 
 const money = (x: number) => `${x < 0 ? "−" : "+"}$${Math.abs(x).toFixed(2)}`;
 const when = (t: number) =>
   new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
 
-function Spark({ path, base }: { path: RuleResult["path"]; base: { t: number; cum: number }[] }) {
+// Each new answer redraws your rule's line from Nov 19 (the path remounts, so its draw animation plays again).
+function Spark({ path, base, run }: { path: RuleResult["path"]; base: { t: number; cum: number }[]; run: number }) {
   const W = 320, H = 72, pad = 4;
   const all = [...path, ...base, { t: base[0]?.t ?? 0, cum: 0 }];
   const t0 = Math.min(...all.map((p) => p.t)), t1 = Math.max(...all.map((p) => p.t));
@@ -20,7 +22,7 @@ function Spark({ path, base }: { path: RuleResult["path"]; base: { t: number; cu
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Your rule's running total against the default rule's, Nov 19 to Dec 4">
       <line x1={pad} x2={W - pad} y1={y(0)} y2={y(0)} className="spark-zero" />
       <path d={line(base)} className="spark-base" />
-      <path d={line(path)} className="spark-you" />
+      <path key={run} d={line(path)} className="spark-you" pathLength={1} />
     </svg>
   );
 }
@@ -31,7 +33,14 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<RuleResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [runs, setRuns] = useState(0);
   const out = useRef<HTMLDivElement>(null);
+  // The total glides from the last rule's result to this one, so the difference between two rules is visible.
+  const total = useTween(res?.total ?? 0);
+  const show = (r: RuleResult) => {
+    setRes(r);
+    setRuns((n) => n + 1);
+  };
 
   // On a phone the answer lands below the chips, off screen, so bring it up: a tap should visibly do something.
   useEffect(() => {
@@ -45,13 +54,13 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
     if (r.length < 3) { setErr("Write a rule first, or tap an example."); return; }
     setErr(null);
     const cached = examples[r];
-    if (cached) { setRes(cached); return; }
+    if (cached) { show(cached); return; }
     setBusy(true);
     try {
       const resp = await fetch("/api/rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ rule: r }) });
       const body = await resp.json();
       if (!resp.ok) throw new Error(body.error ?? "The replay failed.");
-      setRes(body as RuleResult);
+      show(body as RuleResult);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "The replay failed.");
     } finally {
@@ -89,10 +98,10 @@ export default function RuleBox({ examples, base }: { examples: Record<string, R
               {res.ignored.length > 0 && <p className="result-ignored">Can't do: {res.ignored.join("; ")}</p>}
               <div className="result-main">
                 <div>
-                  <p className="result-num">{money(res.total)}</p>
+                  <p className="result-num">{money(total)}</p>
                   <p className="result-sub">per $1,000 over holding, Nov 19 to Dec 4. The default rule made {money(res.baseline)}.</p>
                 </div>
-                <Spark path={res.path} base={base} />
+                <Spark path={res.path} base={base} run={runs} />
               </div>
               <p className="result-where">
                 {res.moves} move{res.moves === 1 ? "" : "s"} · {res.hoursByPool.map((h) => `${h.name} ${h.hours} h`).join(" · ")}

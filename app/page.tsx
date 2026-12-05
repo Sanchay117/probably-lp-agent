@@ -4,6 +4,7 @@ import Fleet from "./ui/Fleet";
 import Uniswap from "./ui/Uniswap";
 import ReplayChart from "./ui/ReplayChart";
 import { Now, SureBars, DecisionLog } from "./ui/Live";
+import { Count, InView } from "./ui/Motion";
 import examplesJson from "@/generated/examples.json";
 import identityJson from "@/generated/identity.json";
 import type { RuleResult } from "@/lib/try-rule";
@@ -72,7 +73,7 @@ export default function Page() {
             that hour, under the default rule: <q>{file.policy.rule}</q>
           </p>
           <div className="stats">
-            <div className="stat stat-hero"><p className="stat-v">{fmtUsd(f.total)}</p><p className="stat-l">per $1,000 over holding the same tokens</p></div>
+            <div className="stat stat-hero"><p className="stat-v"><Count value={f.total} format="usd" /></p><p className="stat-l">per $1,000 over holding the same tokens</p></div>
             <div className="stat"><p className="stat-v">{f.moves}</p><p className="stat-l">moves in {f.hours} hours</p></div>
             <div className="stat"><p className="stat-v">{f.hoursSauce1} h</p><p className="stat-l">in SAUCE/HBAR ±1%; {f.hoursOut} h sitting out after HBAR jumped more than 3%</p></div>
             <div className="stat"><p className="stat-v">{fmtUsd(f.sweep.testMin, 0)} to {fmtUsd(f.sweep.testMax, 0)}</p><p className="stat-l">across all {f.sweep.settings} caution settings we tried</p></div>
@@ -150,16 +151,17 @@ export default function Page() {
         <div className="wrap">
           <p className="eyebrow">How it decides</p>
           <h2>Five steps, every hour.</h2>
-          <ol className="steps">
-            <li>
+          {/* The five steps light up in order once, the way they run every hour. */}
+          <InView as="ol" className="steps" amount={0.35}>
+            <li style={{ ["--i" as string]: 0 }}>
               <h3>Score every range</h3>
               <p>Each real swap in HBAR/USDC, SAUCE/HBAR and HBARX/HBAR is played against 15 positions: 3 pools, 5 widths each. A position earns swap fees and LARI rewards and loses what price moves cost, compared with holding the same tokens.</p>
             </li>
-            <li>
+            <li style={{ ["--i" as string]: 1 }}>
               <h3>Keep a belief</h3>
               <p>For each of the 15, a running average of what it earned per hour and how unsure that average is. Older hours fade by 1% an hour, so it notices when a pool stops paying.</p>
             </li>
-            <li>
+            <li style={{ ["--i" as string]: 2 }}>
               <h3>Ask how sure</h3>
               <p>
                 It draws from those beliefs 4,000 times and counts how often each place comes out best, sitting out included. That count is the
@@ -167,15 +169,15 @@ export default function Page() {
                 {fmtUsd(f.hourly.min)} to {fmtUsd(f.hourly.max)} per $1,000, and {f.hourly.below} of its {f.hourly.hours} hours there lost to holding.
               </p>
             </li>
-            <li>
+            <li style={{ ["--i" as string]: 3 }}>
               <h3>Check before moving</h3>
               <p>It moves only if six checks pass: {file.tuning.minHours} hours of evidence, at least {Math.round(file.tuning.confidence * 100)}% sure, pays back within {file.tuning.horizonH} hours, {file.tuning.cooldownH} hours since the last move, under your daily limit, and a calm enough market for your rule.</p>
             </li>
-            <li>
+            <li style={{ ["--i" as string]: 4 }}>
               <h3>Act, then write it down</h3>
               <p>Its testnet account holds the chosen pool and range on SaucerSwap V2 with a 20 HBAR position, closing and minting real positions when it moves. Then the decision, its probability, the checks, the reason and the transactions go to a Hedera topic minutes into the hour. When your rule forces a move, the reason quotes your rule.</p>
             </li>
-          </ol>
+          </InView>
         </div>
       </section>
 

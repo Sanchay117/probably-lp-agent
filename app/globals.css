@@ -275,6 +275,41 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .rise { animation: rise 0.9s var(--ease-out) calc(var(--d, 0) * 90ms) backwards; }
 @keyframes rise { from { opacity: 0.45; transform: translateY(10px); filter: blur(2px); } }
 
+/* Motion with a reason (ui/Motion.tsx). Each shows what its data means and plays once, when it comes into
+   view; under reduced motion everything shows its final state (see the end of this file). */
+/* The replay's playhead: the hour the replay has reached and the agent's running total at that hour. */
+.playhead line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; }
+.playhead-t { font-family: var(--font-mono), monospace; font-size: 11px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.playhead-v { fill: var(--ink); font-weight: 600; }
+.ends { transition: opacity 0.6s var(--ease-out); }
+.ends.is-waiting { opacity: 0; }
+/* How sure: the bars grow with the draws counter, and glide to new values when the next hour arrives. */
+.sb-head { display: flex; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap; }
+.sb-draws { font-variant-numeric: tabular-nums; }
+.sb-bar span { transform-origin: left center; transition: width 0.9s var(--ease-out); }
+/* The rule box: each answer arrives, and your rule's line draws from Nov 19. */
+.result { animation: arrive-card 0.5s var(--ease-out) backwards; }
+@keyframes arrive-card { from { opacity: 0.45; transform: translateY(8px); } }
+.result-num, .stat-v .count { font-variant-numeric: tabular-nums; }
+.spark-you { stroke-dasharray: 1 2; animation: spark-draw 1.2s var(--ease-out) backwards; }
+@keyframes spark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* A decision that reaches the log while the page is open. */
+.log li.is-new { animation: arrive-row 3s var(--ease-out) backwards; }
+@keyframes arrive-row {
+  0% { opacity: 0.45; transform: translateY(-6px); background-color: var(--good-soft); }
+  25% { opacity: 1; transform: none; background-color: var(--good-soft); }
+  100% { background-color: transparent; }
+}
+/* The fleet, best first. */
+.fleet-list[data-view="wait"] > li { opacity: 0.45; transform: translateY(12px); }
+.fleet-list[data-view="play"] > li { animation: rank-in 0.7s var(--ease-out) calc(var(--i, 0) * 110ms) backwards; }
+@keyframes rank-in { from { opacity: 0.45; transform: translateY(12px); } }
+/* The five steps, run once in order, the way they run every hour. */
+.steps[data-view="play"] > li { animation: step-run 1.2s var(--ease-out) calc(var(--i, 0) * 420ms); }
+.steps[data-view="play"] > li::before { animation: step-num 1.2s var(--ease-out) calc(var(--i, 0) * 420ms); }
+@keyframes step-run { 30% { border-color: var(--teal); box-shadow: 0 10px 28px -14px rgb(0 137 123 / 0.45); } }
+@keyframes step-num { 30% { color: var(--teal); } }
+
 @media (max-width: 900px) {
   .steps { grid-template-columns: 1fr 1fr; }
   .split, .log-grid { grid-template-columns: minmax(0, 1fr); }

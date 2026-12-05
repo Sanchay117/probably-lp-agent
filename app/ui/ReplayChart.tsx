@@ -1,8 +1,11 @@
 "use client";
 // Running total, $ per $1,000 over holding the same tokens, for the agent and three fixed choices.
 // Drawn at the container's real width so text stays 12px on a phone. Crosshair and tooltip on hover.
-import { useEffect, useMemo, useRef, useState } from "react";
+// The first time it comes into view, the 15 days play out left to right, every line at the same hour, with a
+// playhead showing the date and the agent's running total; the end labels arrive with the last hour.
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Series } from "@/lib/view";
+import { easeInOut, useOnView, useProgress } from "./Motion";
 
 const money = (x: number, d = 2) => `${x < 0 ? "−" : x > 0 ? "+" : ""}$${Math.abs(x).toFixed(d)}`;
 const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -13,6 +16,8 @@ export default function ReplayChart({ t, series, outSpans }: { t: number[]; seri
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(720);
   const [hover, setHover] = useState<number | null>(null);
+  const p = useProgress(useOnView(box, 0.35), 2800, easeInOut);
+  const clipId = "replay-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -49,6 +54,16 @@ export default function ReplayChart({ t, series, outSpans }: { t: number[]; seri
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
 
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(t[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- x and y follow from w and the data
+  const paths = useMemo(() => series.map((s) => path(s.values)), [series, t, w]);
+
+  // The replay: everything left of the playhead is drawn. The playhead's label names the hour and the agent's
+  // running total at that hour, flipping to the left of the line once it passes the middle.
+  const playing = p < 1;
+  const at = Math.round(p * (t.length - 1));
+  const playX = m.l + p * iw;
+  const hero = series.find((s) => s.hero) ?? series[0];
+  const flip = playX > m.l + iw * 0.55;
 
   function onMove(e: React.PointerEvent<SVGRectElement>) {
     const r = (e.currentTarget as SVGRectElement).getBoundingClientRect();
@@ -77,9 +92,18 @@ export default function ReplayChart({ t, series, outSpans }: { t: number[]; seri
         role="img"
         aria-label={`Running total in dollars per $1,000 over holding, ${day(t0)} to ${day(t1)}. ${series.map((s) => `${s.label} ends at ${money(s.values[s.values.length - 1], 0)}`).join(", ")}.`}
       >
-        {outSpans.map(([a, b]) => (
-          <rect key={a} x={x(a)} y={m.t} width={Math.max(1, x(b) - x(a))} height={ih} className="out-band" />
-        ))}
+        {playing && (
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={0} y={0} width={playX} height={H} />
+            </clipPath>
+          </defs>
+        )}
+        <g clipPath={playing ? `url(#${clipId})` : undefined}>
+          {outSpans.map(([a, b]) => (
+            <rect key={a} x={x(a)} y={m.t} width={Math.max(1, x(b) - x(a))} height={ih} className="out-band" />
+          ))}
+        </g>
         {yTicks.map((v) => (
           <g key={v}>
             <line x1={m.l} x2={m.l + iw} y1={y(v)} y2={y(v)} className={v === 0 ? "zero" : "grid"} />
@@ -89,21 +113,34 @@ export default function ReplayChart({ t, series, outSpans }: { t: number[]; seri
         {xTicks.map((d) => (
           <text key={d} x={x(d)} y={H - 8} textAnchor="middle" className="tick">{day(d)}</text>
         ))}
-        {series.slice().reverse().map((s) => (
-          <path key={s.id} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={s.hero ? 3 : 2} strokeOpacity={s.faint ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
-        ))}
-        {ends.map(({ s, v, y: ly }) => {
-          const ey = y(v);
-          return (
-            <g key={s.id}>
-              <circle cx={x(t1)} cy={ey} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
-              {Math.abs(ly - ey) > 3 && <line x1={x(t1) + 5} y1={ey} x2={x(t1) + 12} y2={ly - 4} className="leader" />}
-              <text x={x(t1) + 14} y={ly} className={s.hero ? "end end-hero" : "end"}>
-                {wide ? <><tspan className="end-name">{s.label}</tspan> {money(v)}</> : money(v, 0)}
-              </text>
-            </g>
-          );
-        })}
+        <g clipPath={playing ? `url(#${clipId})` : undefined}>
+          {series.map((s, i) => ({ s, d: paths[i] })).reverse().map(({ s, d }) => (
+            <path key={s.id} d={d} fill="none" stroke={s.color} strokeWidth={s.hero ? 3 : 2} strokeOpacity={s.faint ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+        </g>
+        {playing && p > 0 && (
+          <g className="playhead" pointerEvents="none">
+            <line x1={playX} x2={playX} y1={m.t} y2={m.t + ih} />
+            <circle cx={playX} cy={y(hero.values[at])} r={4} fill={hero.color} stroke="var(--surface)" strokeWidth={2} />
+            <text x={flip ? playX - 8 : playX + 8} y={m.t + 12} textAnchor={flip ? "end" : "start"} className="playhead-t">
+              {day(t[at])} <tspan className="playhead-v">{wide ? `${hero.label} ` : ""}{money(hero.values[at])}</tspan>
+            </text>
+          </g>
+        )}
+        <g className={`ends${playing ? " is-waiting" : ""}`}>
+          {ends.map(({ s, v, y: ly }) => {
+            const ey = y(v);
+            return (
+              <g key={s.id}>
+                <circle cx={x(t1)} cy={ey} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
+                {Math.abs(ly - ey) > 3 && <line x1={x(t1) + 5} y1={ey} x2={x(t1) + 12} y2={ly - 4} className="leader" />}
+                <text x={x(t1) + 14} y={ly} className={s.hero ? "end end-hero" : "end"}>
+                  {wide ? <><tspan className="end-name">{s.label}</tspan> {money(v)}</> : money(v, 0)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
         {hover !== null && (
           <g pointerEvents="none">
             <line x1={x(t[hover])} x2={x(t[hover])} y1={m.t} y2={m.t + ih} className="cross" />
